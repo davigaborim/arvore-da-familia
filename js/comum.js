@@ -110,9 +110,16 @@
   };
 
   /* ---------- busca ---------- */
+  /* grafias da mesma família: Seleguim, Seleghin e Celeghin; Gaborim e
+     Gaborin; Brambila e Brambilla; Thereza e Teresa; Ignacio e Inácio */
+  const fon = (t) => t.replace(/ph/g, "f").replace(/th/g, "t").replace(/gh/g, "g").replace(/gu(?=[ei])/g, "g").replace(/gn/g, "n")
+    .replace(/qu/g, "k").replace(/c(?=[ei])/g, "s").replace(/c(?!h)/g, "k").replace(/y/g, "i").replace(/w/g, "v").replace(/z/g, "s")
+    .replace(/([^cln])h/g, "$1").replace(/^h/, "").replace(/(.)\1+/g, "$1").replace(/m$/, "n");
+  A.fon = fon;
   const indice = Object.entries(P).map(([id, p]) => {
     const n = semAcento(p.n);
-    return { id, n, toks: n.split(/[\s,()]+/).filter(Boolean), ano: (p.nasc || "").match(/\d{4}/)?.[0] || "", g: p.g ?? 0.5 };
+    const toks = n.split(/[\s,()]+/).filter(Boolean);
+    return { id, n, toks, ftoks: toks.map(fon), ano: (p.nasc || "").match(/\d{4}/)?.[0] || "", g: p.g ?? 0.5 };
   });
   A.buscar = (q, max = 12) => {
     const qs = semAcento(q).trim().split(/\s+/).filter(Boolean);
@@ -123,7 +130,9 @@
       for (const t of qs) {
         if (/^\d{3,4}$/.test(t)) { if (it.ano.startsWith(t)) pontos += 2; else { ok = false; break; } continue; }
         const i = it.toks.findIndex((k) => k.startsWith(t));
-        if (i === 0) pontos += 4; else if (i > 0) pontos += 2; else if (it.n.includes(t)) pontos += 1; else { ok = false; break; }
+        if (i === 0) pontos += 4; else if (i > 0) pontos += 2; else if (it.n.includes(t)) pontos += 1;
+        else if (t.length >= 3 && it.ftoks.some((k) => k.startsWith(fon(t)))) pontos += 0.8; // outra grafia
+        else { ok = false; break; }
       }
       if (ok) res.push([pontos - it.g * 0.05, it.id]);
     }

@@ -355,7 +355,10 @@
         const p = P[id];
         if (filtro.ramo && p.r !== filtro.ramo) return false;
         if (filtro.c && p.c !== filtro.c) return false;
-        if (q && !q.split(/\s+/).every((t) => A.semAcento(p.n).includes(t))) return false;
+        if (q) {
+          const n = A.semAcento(p.n), ft = n.split(/[\s,()]+/).map(A.fon);
+          if (!q.split(/\s+/).every((t) => n.includes(t) || (t.length >= 3 && ft.some((k) => k.startsWith(A.fon(t)))))) return false;
+        }
         return true;
       });
       const nomeOrd = (a, b) => P[a].n.localeCompare(P[b].n, "pt");
