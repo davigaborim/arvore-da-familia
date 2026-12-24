@@ -169,8 +169,9 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
 
 ## Detalhes que costumam morder
 
-- `?v=1` nos `<script>` e no CSS do `index.html`: suba o número quando mudar JS
-  ou CSS, senão o celular de quem já abriu fica com o antigo.
+- O `?v=` dos `<script>` e do CSS no `index.html` (e nas prévias) é o resumo
+  de cada arquivo, posto pelo gerador. Mudou JS ou CSS: rode o gerador antes
+  de publicar, senão o celular de quem já abriu fica com o antigo.
 - O nome do arquivo da ficha é o id. Renomear a ficha quebra os links antigos
   daquela pessoa (o site mostra "Pessoa não encontrada").
 - Duas pessoas com o mesmo nome precisam de arquivos diferentes; o vault usa o

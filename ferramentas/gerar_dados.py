@@ -825,6 +825,29 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
     return len(paginas)
 
 
+def versao_arquivos(versao_dados: str) -> None:
+    """Põe no ?v= de cada <script> e <link> o resumo do próprio arquivo, no
+    index.html e nas prévias. Assim o celular de quem já abriu o site baixa o
+    JS e o CSS novos sem ninguém lembrar de subir o número à mão."""
+    import hashlib
+    paginas = [RAIZ / "index.html", *sorted((RAIZ / "previa").glob("*/index.html"))]
+    for pag in paginas:
+        h = pag.read_text(encoding="utf-8")
+
+        def troca(m):
+            attr, cam = m.group(1), m.group(2)
+            arq = (pag.parent / cam).resolve()
+            if cam.endswith("dados/arvore.js"):
+                return f'{attr}="{cam}?v={versao_dados}"'
+            if not arq.is_file():
+                return m.group(0)
+            v = hashlib.sha1(arq.read_bytes()).hexdigest()[:8]
+            return f'{attr}="{cam}?v={v}"'
+        h2 = re.sub(r'(src|href)="((?:\.\./)*(?:js|css|dados)/[\w.-]+\.(?:js|css)|estilo\.css)(?:\?v=[^"]*)?"', troca, h)
+        if h2 != h:
+            pag.write_text(h2, encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do cofrinho (o vault)")
@@ -851,6 +874,7 @@ def main():
     h2 = re.sub(r'src="dados/arvore\.js(\?v=[^"]*)?"', f'src="dados/arvore.js?v={versao}"', h2)
     if h2 != h:
         idx.write_text(h2, encoding="utf-8")
+    versao_arquivos(versao)
     # última peneira: os arquivos já escritos, inteiros. Pega também campo novo
     # que um dia entre no gerador sem passar por limpar_privado.
     vazou = []
