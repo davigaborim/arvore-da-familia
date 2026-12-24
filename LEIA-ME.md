@@ -1,0 +1,182 @@
+# Árvore da família
+
+Site estático da árvore da família Gaborim Fernandes Pereira: 525 antepassados
+em até 20 gerações e 19 parentes de hoje, com fonte e grau de certeza de cada
+ligação. Feito para o GitHub Pages, sem build e sem framework.
+
+A fonte da verdade **não está aqui**: está no vault, em
+`Areas/Family-Tree-Davi/`. Este repositório só transforma aquelas notas em site.
+
+## Ver a prévia
+
+Da raiz deste repositório:
+
+```
+python ferramentas/gerar_dados.py
+python -m http.server 8812
+```
+
+e abrir `http://localhost:8812/`. Também dá para abrir o `index.html` direto
+(duplo clique): tudo funciona menos o mapa, que precisa de internet.
+
+## De onde vêm os dados
+
+| No site | No vault (`Areas/Family-Tree-Davi/`) |
+|---|---|
+| Cada pessoa | uma ficha em `Pessoas/**/<id>.md` |
+| Ramo da pessoa | a pasta onde a ficha está (`2-Lado-do-pai/Gaborim/...`) |
+| Título da história de cada um | `Vida-de-Cada-Um.md` (o `###` acima do link da pessoa) |
+| História, chegada, a vida de cada um, pessoas conhecidas | as notas de mesmo nome |
+| O que falta descobrir | `Duvidas-da-Arvore.md` |
+| Fontes | `Fontes-da-Arvore.md` e a seção Fontes de cada ficha |
+| Fotos | `fotos/fotos.json` **neste repositório** (as imagens não vão para o vault) |
+| Coordenadas do mapa | `ferramentas/lugares.json` (cache; corrigível à mão) |
+| Nome e texto de cada ramo | `ferramentas/ramos.json` |
+
+O `dados.js` do artefato antigo, as fichas e o `Arvore.ged` saíram do mesmo
+trabalho de pesquisa. As fichas são as mais completas (têm o grau de certeza
+de cada elo, "Como era a época", "Por que é lembrado" e as fontes com link) e
+são o que se edita no Obsidian, então o gerador lê só elas e as notas de texto.
+O GEDCOM fica como exportação para outros programas e não é lido.
+
+`ferramentas/gerar_dados.py` lê tudo isso e grava:
+
+- `dados/arvore.js`: os dados que o site usa (`window.ARVORE = {...}`);
+- `p/<id>.html`: uma página curta por pessoa, que só redireciona para
+  `#/pessoa/<id>`. Existe para o link mandado no WhatsApp mostrar o nome, as
+  datas e o retrato na prévia;
+- as tags `og:` do `index.html`, com o endereço de `ferramentas/config.json`.
+
+Nada disso se edita à mão: muda a ficha e roda o gerador.
+
+## Acrescentar ou corrigir uma pessoa
+
+1. No vault, copie uma ficha parecida para a pasta do ramo certo e mude o
+   nome do arquivo (sem acento, com hífen; é o id da pessoa e o fim do link).
+2. Preencha o frontmatter (`title`, `parentesco`, `geracao`, `nascimento`,
+   `morte`, `certeza`) e as seções. O gerador entende:
+   - no topo: `- **Nascimento:** 1891, Rio Mau, Vila do Conde, Portugal`,
+     `- **Morte:**`, `- **Outros lugares:**`, `- **Por que é lembrado:**`;
+   - em `## Família`: `Pai`, `Mãe`, `Pais`, `Marido`, `Esposa`, `Casou com`,
+     `Filhos na árvore`, `Filhos`, `Irmãos` (com `[[wikilinks]]`) e
+     `Outros filhos conhecidos` (texto). A certeza do elo vai entre
+     parênteses depois do link: `[[Joaquim-Fernandes-Trovao|Joaquim]] (provável)`;
+   - `## O que se sabe`, `## Como era a época`, `## Certeza` e `## Fontes`.
+3. Ligue a pessoa nova à ficha do filho (`Pai:`/`Mãe:`) ou dos pais
+   (`Filhos na árvore:`). Filhos, irmãos e cônjuges são completados nos dois
+   sentidos pelo gerador.
+4. Rode `python ferramentas/gerar_dados.py`. Ele avisa se algum link aponta
+   para ficha que não existe, se apareceu uma pasta de ramo sem nome em
+   `ramos.json` e se tirou algum dado proibido (abaixo).
+5. Lugar de nascimento novo: `python ferramentas/gerar_dados.py --geocodificar`
+   busca a coordenada no OpenStreetMap (só o nome do lugar é enviado) e guarda
+   em `ferramentas/lugares.json`. Se o ponto cair errado, troque ali o
+   `[lat, lon]`; `null` deixa o lugar só na lista.
+
+Graus de certeza que o site entende (no frontmatter e nos elos): `confirmado`
+(ou "confirmado por registro"), `provável`, `hipótese` (ou "só hipótese"),
+`confirmado pela família` e `contado por ...`.
+
+## Acrescentar uma foto
+
+```
+python ferramentas/adicionar_foto.py FOTO.jpg --pessoa Marina-Gaborim-Moreira \
+    --legenda "Marina no casamento da filha" --ano 1998 --retrato --recorte 0.30,0.08,0.35,0.45
+```
+
+- `--pessoa` aceita várias pessoas (`--pessoa A,B` ou repetido). A primeira dá
+  nome ao arquivo.
+- `--retrato` usa a foto como retrato oval da primeira pessoa. Sem ele, a
+  primeira foto de quem ainda não tem retrato vira o retrato.
+- `--recorte x,y,largura,altura` marca o rosto (frações de 0 a 1 ou pixels).
+  O script acerta para 4:5. Sem recorte, sai do centro, um pouco acima.
+- `--girar 90`, `--credito "Acervo de ..."`.
+- Remover: `python ferramentas/adicionar_foto.py --remover Marina-Gaborim-Moreira-1`.
+
+O script gira pela orientação da câmera, **apaga os metadados (GPS e
+aparelho)**, grava grande (até 1600 px), média (800 px) e retrato (320 × 400)
+em AVIF, WebP e JPG, registra em `fotos/fotos.json` e roda o gerador. Uma foto
+de celular costuma ficar entre 150 e 400 KB somando os nove arquivos.
+Precisa do Pillow com AVIF (`python -m pip install -U pillow`, versão 11.2+).
+
+## Privacidade
+
+- Tudo aberto, inclusive vivos com data, por decisão do Davi.
+- Fora dos buscadores: `<meta name="robots" content="noindex">` em todas as
+  páginas e `robots.txt` com `Disallow: /`. Quem tem o link abre.
+- O gerador **tira** CPF, RG, passaporte, e-mail, telefone, CEP e endereço com
+  número de qualquer texto que vai para o site e avisa no terminal. A peneira
+  é por padrão de texto: um dado escrito de um jeito estranho pode passar.
+  Antes de publicar, leia os avisos.
+- Ficaram de fora de propósito: `Arquivo-de-Documentos-da-Familia.md` e
+  `Como-Pedir-Certidoes.md` (números de assento e de livro, úteis para pedir
+  certidão, não para o site).
+- Ficam no site: nomes de rua de antepassados mortos, sem número (por exemplo
+  a avenida onde Helena e José moravam em 1950), e números de assento citados
+  nas fontes, que são referência de arquivo.
+
+## Arquivos
+
+```
+index.html            casca: topo, menu, rodapé; o resto é montado pelo JS
+404.html              página de erro do GitHub Pages
+robots.txt, .nojekyll
+css/site.css          todo o visual (claro e escuro)
+js/comum.js           dados, datas, retrato oval, busca, menu, tema, compartilhar
+js/arvore.js          desenhos: antepassados em caixas, família em volta, leque
+js/paginas.js         rotas (#/...) e páginas
+dados/arvore.js       GERADO
+p/*.html              GERADO
+fotos/                imagens otimizadas + fotos.json
+img/                  favicon e imagem de prévia (og.jpg)
+ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json
+```
+
+Endereços do site: `#/`, `#/arvore/caixas/<id>`, `#/arvore/familia/<id>`,
+`#/arvore/leque/<id>`, `#/pessoa/<id>`, `#/pessoas`, `#/ramos`,
+`#/ramo/<ramo>`, `#/historia`, `#/historia/chegada`, `#/historia/vidas`,
+`#/historia/nomes`, `#/lugares`, `#/fotos`, `#/fontes`, `#/falta`. Links
+antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
+
+## Decisões de visual
+
+- Livro de registro: papel verde-acinzentado, tinta verde-escura, faixa da
+  "capa" verde no meio da capa do site e no rodapé.
+- **Retrato oval** para todo mundo, como as molduras de foto antiga. Sem foto,
+  as iniciais em itálico no mesmo oval, nunca um buraco.
+- **Carimbo** de cartório na página da pessoa para o grau de certeza: verde
+  (confirmado), violeta (provável), cinza tracejado (hipótese), ocre (contado
+  pela família). Nas linhas da árvore: cheia, tracejada, pontilhada.
+- Cores do leque e dos ramos = os quatro avós (azul, violeta, vermelho, verde),
+  mais forte quanto mais provada a ligação. Mesma lógica do artefato antigo.
+- Letras: Alegreya (títulos, peso 700 e 800, nada fino), Alegreya Sans (texto)
+  e Courier Prime (datas e rótulos, como certidão datilografada).
+- Dos oito desenhos do artefato ficaram três: Antepassados (as caixas, que
+  eram a melhor parte), Família em volta de uma pessoa e Leque.
+- Sem eyebrow acima de título, sem animação de entrada, menu só com páginas,
+  cantos redondos, claro e escuro, zero emoji.
+
+## Publicar (ainda não feito)
+
+1. Conferir os avisos do gerador e o `site_url` em `ferramentas/config.json`
+   (precisa bater com o endereço do Pages, senão a prévia do WhatsApp quebra);
+   rodar o gerador de novo.
+2. Criar o repositório (privado ou público; o Pages de repositório privado
+   exige plano pago) e subir.
+3. Settings → Pages → `main` / raiz. Conferir por HTTP que `index.html`,
+   `dados/arvore.js`, `css/site.css` e um `p/<id>.html` respondem 200.
+4. Colar o link de uma pessoa no WhatsApp para ver a prévia.
+
+## Detalhes que costumam morder
+
+- `?v=1` nos `<script>` e no CSS do `index.html`: suba o número quando mudar JS
+  ou CSS, senão o celular de quem já abriu fica com o antigo.
+- O nome do arquivo da ficha é o id. Renomear a ficha quebra os links antigos
+  daquela pessoa (o site mostra "Pessoa não encontrada").
+- Duas pessoas com o mesmo nome precisam de arquivos diferentes; o vault usa o
+  ano no fim (`Giuseppe-Ziviani-1865`), e o site tira esse sufixo do nome
+  mostrado.
+- O mapa usa os mosaicos do OpenStreetMap e o Leaflet do unpkg (com SRI); sem
+  internet, a lista de lugares continua.
+- `.nojekyll` precisa ficar: sem ele o Pages ignora pastas e arquivos que
+  começam com `_` ou ponto.

@@ -1,0 +1,558 @@
+/* Rotas e páginas. Cada rota é um endereço com # (funciona no GitHub Pages
+   e abrindo o index.html direto do computador). */
+(function () {
+  "use strict";
+  const A = window.A, D = A.D, P = A.P, esc = A.esc;
+  const main = document.getElementById("conteudo");
+  const S = D.stats;
+  const ramoPorId = Object.fromEntries(D.ramos.map((r) => [r.id, r]));
+  const ano = (s) => +((s || "").match(/\d{4}/) || [0])[0] || null;
+  let primeira = true;
+
+  const titulo = (t) => { document.title = t ? `${t} · Árvore da família` : "Árvore da família Gaborim Fernandes Pereira"; };
+  const largura = () => document.documentElement.clientWidth;
+
+  /* ---------- peças ---------- */
+  const barraProva = () => {
+    const e = S.elos, tot = e.confirmado + e.provavel + e.hipotese;
+    const pct = (v) => (100 * v / tot).toFixed(1) + "%";
+    return `<div class="prova">
+      <div class="barra" role="img" aria-label="${e.confirmado} ligações confirmadas por registro, ${e.provavel} prováveis e ${e.hipotese} hipóteses">
+        <span class="b-confirmado" style="width:${pct(e.confirmado)}"></span><span class="b-provavel" style="width:${pct(e.provavel)}"></span><span class="b-hipotese" style="width:${pct(e.hipotese)}"></span></div>
+      <div class="legenda"><span class="cert" data-c="confirmado"><b>${e.confirmado}</b>&nbsp;confirmadas por registro</span>
+        <span class="cert" data-c="provavel"><b>${e.provavel}</b>&nbsp;prováveis</span>
+        <span class="cert" data-c="hipotese"><b>${e.hipotese}</b>&nbsp;hipóteses</span></div></div>`;
+  };
+  const corRamo = (r) => {
+    const conta = {};
+    r.pessoas.forEach((id) => { const l = A.linha(id); if (l) conta[l] = (conta[l] || 0) + 1; });
+    const l = Object.entries(conta).sort((a, b) => b[1] - a[1])[0];
+    return l ? `var(--l-${l[0]})` : "var(--capa)";
+  };
+  const cartaoRamo = (r) => {
+    const anos = r.pessoas.map((id) => ano(P[id].nasc)).filter(Boolean);
+    const desde = anos.length ? Math.min(...anos) : null;
+    return `<a class="cartao" href="#/ramo/${r.id}" style="border-top:5px solid ${corRamo(r)}">
+      <h4>${esc(r.nome)}</h4>${r.texto ? `<p>${esc(r.texto)}</p>` : ""}
+      <span class="dado">${r.pessoas.length} ${r.pessoas.length === 1 ? "pessoa" : "pessoas"}${desde ? ` · desde ${desde}` : ""}</span></a>`;
+  };
+  const gruposRamos = (comHoje) => {
+    const g = [["pai", "Lado do pai"], ["mae", "Lado da mãe"]];
+    if (comHoje) g.unshift(["hoje", "Família de hoje"]);
+    return g.map(([lado, rot]) => {
+      const rs = D.ramos.filter((r) => r.lado === lado);
+      if (!rs.length) return "";
+      const cor = lado === "pai" ? "var(--l-pai-pai)" : lado === "mae" ? "var(--l-mae-mae)" : "var(--capa)";
+      return `<div class="ramos-grupo"><h3><span class="lado-marca" style="background:${cor}"></span>${rot}</h3>
+        <div class="cartoes">${rs.map(cartaoRamo).join("")}</div></div>`;
+    }).join("");
+  };
+  const galeria = (fotos) => `<div class="galeria">${fotos.map((f, i) => `<figure class="foto">
+      <button data-foto="${i}" aria-label="Ampliar a foto${f.legenda ? ": " + esc(f.legenda) : ""}">${A.picture(f, "media", f.legenda || "Foto da família")}</button>
+      <figcaption>${esc(f.legenda || "")}${f.ano ? ` <span class="dado">${esc(f.ano)}</span>` : ""}
+        ${(f.pessoas || []).length ? `<br>${f.pessoas.map((id) => `<a href="#/pessoa/${encodeURIComponent(id)}">${esc(P[id].n)}</a>`).join(", ")}` : ""}</figcaption></figure>`).join("")}</div>`;
+  const ligaVisor = (raiz, fotos) => {
+    raiz.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-foto]");
+      if (!b) return;
+      const f = fotos[+b.dataset.foto];
+      const v = document.createElement("div");
+      v.className = "visor"; v.setAttribute("role", "dialog"); v.setAttribute("aria-modal", "true"); v.setAttribute("aria-label", f.legenda || "Foto");
+      v.innerHTML = `<div class="cab"><button class="ico" aria-label="Fechar a foto" style="color:#fff">${A.ICO.fechar}</button></div>
+        <div class="fig">${A.picture(f, "grande", f.legenda || "Foto da família").replace('loading="lazy"', "")}</div>
+        <p>${esc(f.legenda || "")}${f.ano ? " · " + esc(f.ano) : ""}${f.credito ? ` · ${esc(f.credito)}` : ""}</p>`;
+      const fecha = () => { v.remove(); document.removeEventListener("keydown", tecla); b.focus(); };
+      const tecla = (ev) => { if (ev.key === "Escape") fecha(); };
+      v.addEventListener("click", (ev) => { if (ev.target.closest("button") || ev.target === v || ev.target.classList.contains("fig")) fecha(); });
+      document.addEventListener("keydown", tecla);
+      document.body.appendChild(v);
+      v.querySelector("button").focus();
+    });
+  };
+
+  /* ---------- início ---------- */
+  function inicio() {
+    titulo("");
+    const chegadas = D.chegadas.slice().sort((a, b) => (a.anos[0] || 0) - (b.anos[0] || 0));
+    const anosC = chegadas.flatMap((c) => c.anos);
+    const fhtml = D.paginas.falta?.html || "";
+    const resolve = (fhtml.match(/<h2 id="o-que-uma-pessoa-da-familia-resolve">[\s\S]*?(<ol>[\s\S]*?<\/ol>)/) || [])[1] || "";
+    main.innerHTML = `
+    <section class="abertura"><div class="miolo">
+      <div>
+        <h1>Família Gaborim Fernandes Pereira</h1>
+        <p class="resumo">${S.antepassados} antepassados em até ${S.geracoes} gerações e ${S.parentes} parentes de hoje. Cada ligação entre pais e filhos tem fonte e grau de certeza.</p>
+        <div class="busca" role="search">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <label class="sr" for="busca-capa">Procurar um nome</label>
+          <input id="busca-capa" type="search" placeholder="Procurar um nome" autocomplete="off" spellcheck="false"></div>
+        ${barraProva()}
+        <div class="acoes"><a class="btn cheio" href="#/arvore">Abrir a árvore</a><a class="btn" href="#/pessoas">Ver todas as pessoas</a></div>
+      </div>
+      <div class="leque-casa"><div id="leque-capa"></div><p class="dica mudo">Selecione um nome para abrir a página da pessoa.</p></div>
+    </div></section>
+
+    ${chegadas.length ? `<section class="faixa"><div class="miolo">
+      <div class="cab-secao"><h2>Chegada ao Brasil</h2><p class="mudo">Imigrantes de Portugal e da Itália, de ${Math.min(...anosC)} a ${Math.max(...anosC)}. Os outros ramos estão no Brasil desde o período colonial.</p></div>
+      <ol class="chegadas">${chegadas.map((c) => `<li><span class="ano">${c.quando.startsWith("entre") && c.anos.length > 1 ? c.anos[0] + "–" + String(c.anos[1]).slice(2) : c.quando.startsWith("até") ? "até " + c.anos[0] : c.anos[0] || ""}</span>
+        <a href="#/historia/chegada/${c.ancora}">${esc(c.familias)}</a></li>`).join("")}</ol>
+      <p style="margin-top:20px"><a class="voltar" href="#/historia/chegada">Ler como cada família chegou</a></p>
+    </div></section>` : ""}
+
+    <section class="secao"><div class="miolo">
+      <div class="cab-secao"><h2>Ramos</h2><p class="mudo">Cada ramo reúne os antepassados de um sobrenome e usa a mesma cor do leque.</p></div>
+      ${gruposRamos(false)}
+    </div></section>
+
+    ${D.fotos.length ? `<section class="secao"><div class="miolo">
+      <div class="cab-secao"><h2>Fotos</h2><a href="#/fotos">Ver todas as fotos</a></div>${galeria(D.fotos.slice(-8).reverse())}</div></section>` : ""}
+
+    ${resolve ? `<section class="secao falta-curta"><div class="miolo">
+      <div class="cab-secao"><h2>Dúvidas que a família pode esclarecer</h2><p class="mudo">Estas dúvidas podem ser esclarecidas por um documento ou pela lembrança de alguém da família.</p></div>
+      ${resolve}<p style="margin-top:22px"><a class="btn" href="#/falta">Ver tudo o que falta descobrir</a></p></div></section>` : ""}`;
+    A.ligaBusca(document.getElementById("busca-capa"), (id) => A.irPessoa(id));
+    const pinta = () => A.Arvore.leque(document.getElementById("leque-capa"), D.raiz, {
+      geracoes: largura() < 520 ? 4 : largura() < 1100 ? 5 : 6, aoEscolher: (id) => A.irPessoa(id) });
+    pinta();
+    redesenho = pinta;
+    if (D.fotos.length) ligaVisor(main, D.fotos.slice(-8).reverse());
+  }
+
+  /* ---------- árvore ---------- */
+  let arvoreViva = null;
+  function arvore(partes) {
+    const modo = ["caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : "caixas";
+    const alvo = partes[1] && P[partes[1]] ? partes[1] : D.raiz;
+    titulo("Árvore");
+    main.innerHTML = `<div class="arvore-pag">
+      <div class="barra-arvore"><h1>Árvore</h1>
+        <div class="seg" role="group" aria-label="Desenho da árvore">
+          <button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="leque">Leque</button></div>
+        <div class="direita"></div></div>
+      <div class="palco-casa"><div class="palco" id="palco" tabindex="-1"></div><aside class="painel" id="painel" hidden aria-label="Pessoa escolhida"></aside></div>
+      <div class="chave" id="chave"></div></div>`;
+    const palco = document.getElementById("palco"), painel = document.getElementById("painel");
+    const st = { modo, sel: alvo, centro: alvo, geracoes: largura() < 520 ? 4 : largura() < 1100 ? 5 : 6, cx: null };
+    const url = () => history.replaceState(null, "", `#/arvore/${st.modo}/${encodeURIComponent(st.sel)}`);
+
+    const chave = () => {
+      const fio = (cls, d) => `<svg viewBox="0 0 30 6" aria-hidden="true"><line x1="0" y1="3" x2="30" y2="3" ${d}/></svg>`;
+      document.getElementById("chave").innerHTML = st.modo === "leque"
+        ? `<span>${A.certChip("confirmado", "Cor forte: confirmado por registro")}</span><span>${A.certChip("provavel", "Cor clara: provável")}</span><span>${A.certChip("hipotese", "Quase sem cor: hipótese")}</span><span>Ponto na borda: há gerações além das mostradas</span>`
+        : st.modo === "caixas"
+          ? `<span>${fio("", "")} confirmado por registro</span><span>${fio("", 'stroke-dasharray="7 5"')} provável</span><span>${fio("", 'stroke-dasharray="1.5 4.5" stroke-linecap="round"')} hipótese</span><span>c.: cerca de</span>`
+          : `<span>Selecione uma pessoa para colocá-la no centro.</span><span>${A.certChip("confirmado")}</span><span>${A.certChip("provavel")}</span><span>${A.certChip("hipotese")}</span>`;
+    };
+    const acoesPainel = (id) => {
+      const b = [];
+      if (st.modo !== "familia") b.push(`<button class="btn" data-acao="familia">Ver a família</button>`);
+      if (st.modo !== "leque") b.push(`<button class="btn" data-acao="leque">Leque desta pessoa</button>`);
+      if (st.modo !== "caixas" && P[id].a) b.push(`<button class="btn" data-acao="caixas">Ver em Antepassados</button>`);
+      b.push(`<button class="btn" data-acao="link">${A.ICO.link}Copiar link</button>`);
+      return b.join("");
+    };
+    const mostraPainel = (id) => { A.Arvore.painel(painel, id, acoesPainel(id)); };
+    painel.addEventListener("click", (e) => {
+      if (e.target.closest("[data-fechar]")) { painel.hidden = true; return; }
+      const s = e.target.closest("[data-sel]");
+      if (s) { e.preventDefault(); escolhe(s.dataset.sel, true); return; }
+      const a = e.target.closest("[data-acao]");
+      if (!a) return;
+      if (a.dataset.acao === "link") A.compartilhar(st.sel);
+      else { st.centro = st.sel; troca(a.dataset.acao); }
+    });
+
+    function escolhe(id, mover) {
+      st.sel = id;
+      if (st.modo === "caixas") {
+        if (mover) { if (!st.cx.mostrar(id)) { st.centro = id; troca("familia"); return; } }
+      } else if (st.modo === "familia") { st.centro = id; desenha(); }
+      else if (st.modo === "leque") { if (mover) st.centro = id; desenha(); }
+      mostraPainel(id); url();
+    }
+    function desenha() {
+      const dir = main.querySelector(".barra-arvore .direita");
+      if (st.modo === "caixas") {
+        palco.className = "palco";
+        st.cx = A.Arvore.caixas(palco, { sel: 1, aoEscolher: (id) => { st.sel = id; mostraPainel(id); url(); } });
+        palco.insertAdjacentHTML("beforeend", `<div class="zoom-ctl"><button class="ico" data-z="1.25" aria-label="Aproximar">${A.ICO.mais}</button><button class="ico" data-z="0.8" aria-label="Afastar">${A.ICO.menos}</button></div>
+          <div class="acoes-palco"><button class="btn" data-x="mais">Abrir mais uma geração</button><button class="btn" data-x="inicio">Voltar para ${esc(A.nomeCurto(D.raiz))}</button></div>`);
+        st.cx.inicio();
+        if (st.sel !== D.raiz && P[st.sel].a) st.cx.mostrar(st.sel);
+        dir.innerHTML = "";
+      } else if (st.modo === "familia") {
+        palco.className = "palco sem-fundo";
+        palco.style.cursor = "auto";
+        A.Arvore.emVolta(palco, st.centro, (id) => escolhe(id, true));
+      } else {
+        palco.className = "palco";
+        palco.style.cursor = "auto";
+        palco.innerHTML = `<div class="leque-palco" id="lq"></div><div class="zoom-ctl"><button class="ico" data-g="1" aria-label="Mostrar mais gerações">${A.ICO.mais}</button><button class="ico" data-g="-1" aria-label="Mostrar menos gerações">${A.ICO.menos}</button></div>`;
+        A.Arvore.leque(document.getElementById("lq"), st.centro, { geracoes: st.geracoes, sel: st.sel, aoEscolher: (id) => escolhe(id, false) });
+        dir.innerHTML = st.centro !== D.raiz ? `<button class="btn" data-x="raiz">${A.ICO.centro}Voltar para ${esc(A.nomeCurto(D.raiz))}</button>` : "";
+      }
+    }
+    function troca(m) {
+      st.modo = m;
+      main.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.modo === m));
+      palco.style.cursor = "";
+      desenha(); chave();
+      if (st.sel && !painel.hidden) mostraPainel(st.sel);
+      url();
+    }
+    main.querySelector(".seg").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-modo]");
+      if (b) { st.centro = st.modo === "caixas" ? st.sel : st.centro; troca(b.dataset.modo); }
+    });
+    main.addEventListener("click", (e) => {
+      const z = e.target.closest("[data-z]");
+      if (z && st.cx) st.cx.zoom(+z.dataset.z);
+      const g = e.target.closest("[data-g]");
+      if (g) { st.geracoes = Math.min(8, Math.max(2, st.geracoes + +g.dataset.g)); desenha(); }
+      const x = e.target.closest("[data-x]");
+      if (!x) return;
+      if (x.dataset.x === "mais") { if (!st.cx.maisUma()) A.aviso("Todas as gerações conhecidas já estão abertas"); }
+      if (x.dataset.x === "inicio") { st.cx.inicio(); st.sel = D.raiz; mostraPainel(D.raiz); url(); }
+      if (x.dataset.x === "raiz") { st.centro = st.sel = D.raiz; desenha(); mostraPainel(D.raiz); url(); }
+    });
+    if (alvo !== D.raiz || largura() > 860) mostraPainel(st.sel); else painel.hidden = true;
+    troca(modo);
+    redesenho = () => { if (st.modo === "leque") desenha(); };
+    arvoreViva = st;
+  }
+
+  /* ---------- pessoa ---------- */
+  const anosLongo = (p) => {
+    const a = p.nasc ? p.nasc + (p.est && !/estimativa/.test(p.nasc) ? " (estimativa)" : "") : "";
+    if (a && p.morte) return `${a} – ${p.morte}`;
+    if (a) return a;
+    if (p.morte) return `morte ${p.morte}`;
+    return "";
+  };
+  function pessoa(id) {
+    const p = P[id];
+    if (!p) {
+      titulo("Pessoa não encontrada");
+      main.innerHTML = `<section class="pagina"><div class="miolo"><h1>Pessoa não encontrada</h1>
+        <p class="sub">Este endereço não corresponde a ninguém da árvore. O link pode ser de uma versão anterior do site.</p>
+        <p><a class="btn cheio" href="#/pessoas">Ver todas as pessoas</a></p></div></section>`;
+      return;
+    }
+    titulo(p.n);
+    const raiz = A.ehRaiz(id);
+    const n = p.a ? p.a[0] : null;
+    const certElo = (k) => { const f = D.ahnen[k >> 1]; return k % 2 === 0 ? P[f].paiC : P[f].maeC; };
+    let trilha = "";
+    if (n && n > 1) {
+      const itens = [];
+      for (let k = n; k >= 1; k >>= 1) itens.push(k);
+      trilha = `<ol class="trilha" aria-label="Linha até ${esc(P[D.raiz].n)}"><li><span class="rot">Até ${esc(A.nomeCurto(D.raiz))}:</span></li>` +
+        itens.map((k, i) => {
+          const pid = D.ahnen[k];
+          const cls = i > 0 ? ` class="c-${certElo(itens[i - 1]) || "hipotese"}"` : ' class="c-sem"';
+          return i === 0 ? `<li${cls}><span class="eu">${esc(P[pid].n)}</span></li>` : `<li${cls}><a href="#/pessoa/${encodeURIComponent(pid)}">${esc(P[pid].n)}</a></li>`;
+        }).join("") + `</ol>`;
+    }
+    const ramo = ramoPorId[p.r];
+    const fotos = A.fotosDe(id);
+    const linha = (rot, x, c) => x && P[x] ? `<li>${A.pessoaLinha(x, c ? A.certChip(c, "elo " + A.CERT[c].curto.toLowerCase()) : "")}</li>` : "";
+    const conj = (p.cj || []);
+    const bloco = (rot, html) => html ? `<h3>${rot}</h3><ul>${html}</ul>` : "";
+    const fam = [
+      bloco("Pais", linha("Pai", p.pai, p.paiC) + linha("Mãe", p.mae, p.maeC)),
+      bloco(conj.length === 1 ? esc(conj[0][2]) : "Casou com", conj.map((c) => c[0] ? linha("", c[0]) : `<li class="texto-solto">${esc(c[1])}</li>`).join("")),
+      bloco("Filhos", (p.fi || []).map((f) => linha("", f)).join("") + (p.of && p.of.length ? `<li class="texto-solto">Outros filhos conhecidos: ${p.of.map(esc).join(", ")}</li>` : "")),
+      bloco("Irmãos", (p.ir || []).map((f) => linha("", f)).join("")),
+    ].join("");
+    const onde = [
+      p.lugar ? `<strong>Nascimento:</strong> ${p.lp ? "provavelmente " : ""}${esc(p.lugar)}` : "",
+      p.lm ? `<strong>Morte:</strong> ${esc(p.lm)}` : "",
+      p.ol ? `<strong>Outros lugares:</strong> ${esc(p.ol)}` : "",
+    ].filter(Boolean);
+    main.innerHTML = `<article class="miolo">
+      <header class="ficha-cab">
+        ${A.retrato(id, "grande")}
+        <div>
+          <h1>${esc(p.n)}</h1>
+          <p class="par">${esc(A.parentesco(id))}</p>
+          ${anosLongo(p) ? `<p class="vida">${esc(anosLongo(p))}</p>` : ""}
+          ${onde.length ? `<p class="onde">${onde.join("<br>")}</p>` : ""}
+          ${p.lem ? `<p class="onde"><strong>Por que é lembrado:</strong> ${esc(p.lem)}</p>` : ""}
+          ${raiz ? "" : `<div class="carimbo-caixa"><span class="carimbo" data-c="${p.c}">${esc(A.CERT[p.c]?.nome || "")}</span>
+            <small>${p.a ? `Certeza da ligação com ${esc(A.nomeCurto(D.raiz))}: ` : ""}${esc(p.a ? A.CERT[p.c]?.explica || "" : A.cap(A.CERT[p.c]?.explica || ""))}${p.cam ? `<br>${p.cam}.` : ""}</small></div>`}
+          <div class="linha-acao">
+            <a class="btn cheio" href="#/arvore/${p.a ? "caixas" : "familia"}/${encodeURIComponent(id)}">${A.ICO.arvore}Ver na árvore</a>
+            <button class="btn" data-link>${A.ICO.link}Copiar link</button>
+            ${ramo ? `<a class="btn" href="#/ramo/${ramo.id}">${ramo.lado === "hoje" ? "" : "Ramo "}${esc(ramo.nome)}</a>` : ""}
+          </div>
+        </div>
+      </header>
+      ${trilha}
+      <div class="ficha-corpo">
+        <div class="fc-a">
+          ${p.tt ? `<p class="historia-tt">${esc(p.tt)}</p>` : ""}
+          ${p.sabe ? `<section class="texto"><h2>O que se sabe</h2>${p.sabe}</section>` : ""}
+        </div>
+        <aside class="fc-f"><section class="familia-bloco" aria-label="Família">${fam || `<p class="texto-solto">Nenhum parente registrado na árvore.</p>`}</section></aside>
+        <div class="fc-b">
+          ${p.epoca ? `<section class="epoca texto"><h2>Como era a época</h2>${p.epoca}</section>` : ""}
+          <section><h2>Fotos</h2>${fotos.length ? galeria(fotos) : `<div class="vaga-foto">${A.retrato(id)}<p>Ainda não há foto de ${esc(p.n.split(",")[0])}. Fotos podem ser enviadas ao Davi, de preferência com o ano e o lugar.</p></div>`}</section>
+          ${p.f.length ? `<section><h2>Fontes</h2><ol class="fontes-lista">${p.f.map((i) => `<li>${D.fontes[i]}</li>`).join("")}</ol></section>` : ""}
+        </div>
+      </div>
+    </article>`;
+    main.querySelector("[data-link]").addEventListener("click", () => A.compartilhar(id));
+    if (fotos.length) ligaVisor(main, fotos);
+  }
+
+  /* ---------- lista de pessoas ---------- */
+  const NOME_GER = ["", "Pais", "Avós", "Bisavós", "Trisavós", "Tetravós", "Pentavós", "Hexavós", "Heptavós", "Octavós", "Nonavós", "Decavós"];
+  const filtro = { q: "", ramo: "", c: "", ordem: "nome" };
+  function pessoas() {
+    titulo("Pessoas");
+    const total = Object.keys(P).length;
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>Pessoas</h1>
+      <p class="sub">${total} pessoas: ${esc(A.nomeCurto(D.raiz))}, ${S.antepassados} antepassados e ${S.parentes} parentes de hoje.</p>
+      <div class="filtros">
+        <div class="busca"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <label class="sr" for="filtro-nome">Filtrar pelo nome</label><input id="filtro-nome" type="search" placeholder="Filtrar pelo nome" value="${esc(filtro.q)}" autocomplete="off"></div>
+        <label class="sr" for="filtro-ramo">Ramo</label>
+        <select id="filtro-ramo"><option value="">Todos os ramos</option>${D.ramos.map((r) => `<option value="${r.id}"${filtro.ramo === r.id ? " selected" : ""}>${esc(r.nome)}</option>`).join("")}</select>
+        <label class="sr" for="filtro-ordem">Ordem</label>
+        <select id="filtro-ordem"><option value="nome">Por nome</option><option value="ger"${filtro.ordem === "ger" ? " selected" : ""}>Por geração</option><option value="ano"${filtro.ordem === "ano" ? " selected" : ""}>Por ano de nascimento</option></select>
+        <div class="chips" role="group" aria-label="Grau de certeza">
+          ${[["", "Todos"], ["confirmado", "Confirmado"], ["provavel", "Provável"], ["hipotese", "Hipótese"], ["familia", "Pela família"]].map(([v, t]) => `<button data-c="${v}" aria-pressed="${filtro.c === v}">${t}</button>`).join("")}</div>
+      </div>
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <ul class="lista-pessoas" id="lista"></ul>
+    </div></section>`;
+    const lista = document.getElementById("lista");
+    const pinta = () => {
+      const q = A.semAcento(filtro.q).trim();
+      let ids = Object.keys(P).filter((id) => {
+        const p = P[id];
+        if (filtro.ramo && p.r !== filtro.ramo) return false;
+        if (filtro.c && p.c !== filtro.c) return false;
+        if (q && !q.split(/\s+/).every((t) => A.semAcento(p.n).includes(t))) return false;
+        return true;
+      });
+      const nomeOrd = (a, b) => P[a].n.localeCompare(P[b].n, "pt");
+      let grupo;
+      if (filtro.ordem === "nome") { ids.sort(nomeOrd); grupo = (id) => A.semAcento(P[id].n[0]).toUpperCase(); }
+      else if (filtro.ordem === "ger") {
+        const g = (id) => (P[id].g == null ? -1 : P[id].g);
+        ids.sort((a, b) => g(a) - g(b) || nomeOrd(a, b));
+        grupo = (id) => { const x = g(id); return x < 0 ? "Parentes de hoje" : x === 0 ? A.nomeCurto(D.raiz) : NOME_GER[x] || `${x} gerações acima`; };
+      } else {
+        const y = (id) => ano(P[id].nasc) || 99999;
+        ids.sort((a, b) => y(a) - y(b) || nomeOrd(a, b));
+        grupo = (id) => { const v = ano(P[id].nasc); return v ? `Anos ${Math.floor(v / 100) * 100}` : "Sem data"; };
+      }
+      let atual = null;
+      const html = [];
+      ids.forEach((id) => {
+        const gr = grupo(id);
+        if (gr !== atual) { atual = gr; html.push(`<li class="grupo-letra" aria-hidden="true">${esc(gr)}</li>`); }
+        html.push(`<li>${A.pessoaLinha(id, A.certChip(P[id].c))}</li>`);
+      });
+      lista.innerHTML = html.join("");
+      document.getElementById("contagem").textContent = ids.length === total ? `${total} pessoas` : `${ids.length} de ${total} pessoas`;
+    };
+    document.getElementById("filtro-nome").addEventListener("input", (e) => { filtro.q = e.target.value; pinta(); });
+    document.getElementById("filtro-ramo").addEventListener("change", (e) => { filtro.ramo = e.target.value; pinta(); });
+    document.getElementById("filtro-ordem").addEventListener("change", (e) => { filtro.ordem = e.target.value; pinta(); });
+    main.querySelector(".chips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-c]");
+      if (!b) return;
+      filtro.c = b.dataset.c;
+      main.querySelectorAll(".chips button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+      pinta();
+    });
+    pinta();
+  }
+
+  /* ---------- ramos ---------- */
+  function ramos() {
+    titulo("Ramos");
+    main.innerHTML = `<section class="pagina"><div class="miolo"><h1>Ramos</h1>
+      <p class="sub">Cada ramo reúne os antepassados de um sobrenome e usa a mesma cor do leque.</p>
+      ${gruposRamos(true)}</div></section>`;
+  }
+  function ramo(rid) {
+    const r = ramoPorId[rid];
+    if (!r) return naoAchou();
+    titulo(r.nome);
+    const porGer = {};
+    r.pessoas.forEach((id) => { const g = P[id].g == null ? -1 : P[id].g; (porGer[g] = porGer[g] || []).push(id); });
+    const gs = Object.keys(porGer).map(Number).sort((a, b) => a - b);
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <p style="margin:0 0 6px"><a class="voltar" href="#/ramos">Todos os ramos</a></p>
+      <h1>${esc(r.nome)}</h1>
+      <p class="sub">${esc(r.texto || "")} ${r.lado === "pai" ? "Ramo do lado do pai." : r.lado === "mae" ? "Ramo do lado da mãe." : ""}</p>
+      <div class="com-lado"><div>
+        ${r.historia_html ? `<div class="texto leitura">${r.historia_html}</div>` : ""}
+        ${gs.map((g) => `<h2 style="margin-top:1.4em;font-size:1.4rem">${g < 0 ? "Parentes de hoje" : g === 0 ? esc(A.nomeCurto(D.raiz)) : NOME_GER[g] || `${g} gerações acima`}</h2>
+          <ul class="lista-pessoas">${porGer[g].sort((a, b) => P[a].n.localeCompare(P[b].n, "pt")).map((id) => `<li>${A.pessoaLinha(id, A.certChip(P[id].c))}</li>`).join("")}</ul>`).join("")}
+      </div>
+      <aside><div class="familia-bloco"><h3>Neste ramo</h3><p class="texto-solto">${r.pessoas.length} pessoas</p>
+        <h3>Certeza das ligações</h3><ul>${["confirmado", "provavel", "hipotese", "familia"].map((c) => { const k = r.pessoas.filter((id) => P[id].c === c).length; return k ? `<li class="texto-solto">${A.certChip(c, `${k} ${A.CERT[c].curto.toLowerCase()}`)}</li>` : ""; }).join("")}</ul></div></aside>
+      </div></div></section>`;
+  }
+
+  /* ---------- textos longos ---------- */
+  const ABAS = [["historia", ""], ["chegada", "chegada"], ["vidas", "vidas"], ["nomes", "nomes"]];
+  function historia(sub, ancora) {
+    const chave = ABAS.find(([, s]) => s === (sub || ""))?.[0] || "historia";
+    const pg = D.paginas[chave];
+    if (!pg || !pg.html) return naoAchou();
+    titulo(pg.titulo);
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>História</h1>
+      <ul class="abas">${ABAS.map(([k, s]) => D.paginas[k]?.titulo ? `<li><a href="#/historia${s ? "/" + s : ""}"${k === chave ? ' aria-current="page"' : ""}>${esc(D.paginas[k].titulo)}</a></li>` : "").join("")}</ul>
+      <div class="texto leitura">${chave === "historia" ? "" : `<h2 style="margin-top:0">${esc(pg.titulo)}</h2>`}${pg.html}</div>
+    </div></section>`;
+    if (ancora) setTimeout(() => document.getElementById(ancora)?.scrollIntoView(), 30);
+  }
+  function fontes() {
+    const pg = D.paginas.fontes;
+    titulo("Fontes");
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>Fontes</h1>
+      <p class="sub">${D.fontes.length} registros, documentos e estudos usados na árvore. Cada pessoa tem as suas fontes na própria página.</p>
+      <div class="filtros"><div class="busca"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <label class="sr" for="filtro-fonte">Filtrar as fontes</label><input id="filtro-fonte" type="search" placeholder="Filtrar por nome, lugar ou ano" autocomplete="off"></div></div>
+      <p class="contagem" id="contagem" aria-live="polite"></p>
+      <div class="texto leitura" id="fontes-txt">${pg?.html || ""}</div></div></section>`;
+    const lis = [...main.querySelectorAll("#fontes-txt li")];
+    const cont = document.getElementById("contagem");
+    document.getElementById("filtro-fonte").addEventListener("input", (e) => {
+      const q = A.semAcento(e.target.value).trim();
+      let k = 0;
+      lis.forEach((li) => { const ok = !q || A.semAcento(li.textContent).includes(q); li.hidden = !ok; if (ok) k++; });
+      cont.textContent = q ? `${k} de ${lis.length}` : "";
+    });
+  }
+  function falta() {
+    const pg = D.paginas.falta;
+    titulo("O que falta descobrir");
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>O que falta descobrir</h1>
+      <div class="texto leitura">${pg?.html || ""}</div></div></section>`;
+  }
+
+  /* ---------- lugares ---------- */
+  function lugares() {
+    titulo("Lugares");
+    const porPais = {};
+    D.lugares.forEach((l) => (porPais[l.pais] = porPais[l.pais] || []).push(l));
+    const ordem = Object.keys(porPais).sort((a, b) => porPais[b].reduce((s, l) => s + l.pessoas.length, 0) - porPais[a].reduce((s, l) => s + l.pessoas.length, 0));
+    const comGeo = D.lugares.filter((l) => l.geo);
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>Lugares</h1>
+      <p class="sub">Lugares de nascimento dos antepassados e dos parentes de hoje: ${D.lugares.length} lugares em ${ordem.length} países.</p>
+      <div id="mapa" role="region" aria-label="Mapa dos lugares de nascimento"><div class="mapa-aviso">Carregando o mapa.</div></div>
+      <div class="paises">${ordem.map((pais) => {
+        const ls = porPais[pais].sort((a, b) => b.pessoas.length - a.pessoas.length || a.nome.localeCompare(b.nome, "pt"));
+        const tot = ls.reduce((s, l) => s + l.pessoas.length, 0);
+        return `<section><h2>${esc(pais)} <small>${tot} ${tot === 1 ? "pessoa" : "pessoas"}</small></h2>${ls.map((l) => `<details>
+          <summary><span>${esc(l.nome)}</span><span>${l.pessoas.length}</span></summary>
+          <ul>${l.pessoas.sort((a, b) => (ano(P[a].nasc) || 0) - (ano(P[b].nasc) || 0)).map((id) => `<li><a href="#/pessoa/${encodeURIComponent(id)}">${esc(P[id].n)}</a> <span class="dado mudo">${esc(A.anos(P[id]))}</span></li>`).join("")}</ul></details>`).join("")}</section>`;
+      }).join("")}</div>
+      <p class="mudo" style="margin-top:20px;font-size:.92rem">Os lugares registrados como prováveis aparecem no mapa da mesma forma que os confirmados. Quando se conhece apenas o país, a pessoa consta da lista, mas não do mapa.</p>
+    </div></section>`;
+    carregaMapa(comGeo);
+  }
+  let leaflet = null;
+  function carregaMapa(comGeo) {
+    const caixa = document.getElementById("mapa");
+    const usa = (L) => {
+      if (!document.body.contains(caixa)) return;
+      caixa.innerHTML = "";
+      const escuro = document.documentElement.dataset.tema === "escuro";
+      const mapa = L.map(caixa, { scrollWheelZoom: false, worldCopyJump: true });
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 18, className: escuro ? "mapa-escuro" : "mapa-claro",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(mapa);
+      const cor = getComputedStyle(document.documentElement).getPropertyValue("--lacre").trim();
+      const pts = [];
+      comGeo.forEach((l) => {
+        const [la, lo] = l.geo;
+        pts.push([la, lo]);
+        const lista = l.pessoas.slice(0, 12).map((id) => `<a href="#/pessoa/${encodeURIComponent(id)}">${esc(P[id].n)}</a>`).join("<br>");
+        L.circleMarker([la, lo], { radius: 5 + Math.min(12, Math.sqrt(l.pessoas.length) * 2.4), color: cor, weight: 2, fillColor: cor, fillOpacity: 0.35 })
+          .addTo(mapa).bindPopup(`<strong>${esc(l.nome)}</strong>${l.geo[2] ? " <em>(aproximado)</em>" : ""}<br>${lista}${l.pessoas.length > 12 ? `<br>e mais ${l.pessoas.length - 12}` : ""}`);
+      });
+      if (pts.length) mapa.fitBounds(pts, { padding: [20, 20] });
+      else mapa.setView([20, -20], 2);
+    };
+    if (leaflet) return usa(leaflet);
+    const css = document.createElement("link");
+    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "";
+    document.head.appendChild(css);
+    const js = document.createElement("script");
+    js.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    js.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; js.crossOrigin = "";
+    js.onload = () => { leaflet = window.L; usa(leaflet); };
+    js.onerror = () => { caixa.innerHTML = `<div class="mapa-aviso">O mapa não carregou, provavelmente por falta de internet. A lista abaixo tem os mesmos lugares.</div>`; };
+    document.head.appendChild(js);
+  }
+
+  /* ---------- fotos ---------- */
+  function fotos() {
+    titulo("Fotos");
+    const fs = D.fotos.slice().reverse();
+    main.innerHTML = `<section class="pagina"><div class="miolo">
+      <h1>Fotos</h1>
+      ${fs.length ? `<p class="sub">${fs.length} ${fs.length === 1 ? "foto" : "fotos"}.</p>${galeria(fs)}`
+        : `<div class="vaga-foto" style="max-width:680px"><span class="retrato grande" aria-hidden="true"><span class="ini">?</span></span>
+          <p>Ainda não há fotos. Retratos, documentos e fotos de família podem ser enviados ao Davi, de preferência com o nome de quem aparece, o ano e o lugar.</p></div>`}
+    </div></section>`;
+    if (fs.length) ligaVisor(main, fs);
+  }
+
+  function naoAchou() {
+    titulo("Página não encontrada");
+    main.innerHTML = `<section class="pagina"><div class="miolo"><h1>Página não encontrada</h1>
+      <p class="sub">Este endereço não existe no site.</p><p><a class="btn cheio" href="#/">Ir para o início</a></p></div></section>`;
+  }
+
+  /* ---------- roteador ---------- */
+  let redesenho = null;
+  function rota() {
+    let h = location.hash.replace(/^#\/?/, "");
+    const velho = h.match(/^p-(\d+)$/); // links do site antigo
+    if (velho && D.ahnen[velho[1]]) { location.replace("#/pessoa/" + encodeURIComponent(D.ahnen[velho[1]])); return; }
+    const partes = h.split("/").map((x) => { try { return decodeURIComponent(x); } catch (e) { return x; } });
+    const r = partes[0] || "";
+    redesenho = null; arvoreViva = null;
+    document.body.style.overflow = "";
+    A.marcaMenu(r);
+    if (r === "") inicio();
+    else if (r === "arvore") arvore(partes.slice(1));
+    else if (r === "pessoa") pessoa(partes[1]);
+    else if (r === "pessoas") pessoas();
+    else if (r === "ramos") ramos();
+    else if (r === "ramo") ramo(partes[1]);
+    else if (r === "historia") historia(partes[1], partes[2]);
+    else if (r === "lugares") lugares();
+    else if (r === "fotos") fotos();
+    else if (r === "fontes") fontes();
+    else if (r === "falta") falta();
+    else naoAchou();
+    document.querySelector(".rodape").hidden = r === "arvore";
+    if (!(r === "historia" && partes[2])) window.scrollTo(0, 0);
+    if (!primeira) { const h1 = main.querySelector("h1"); if (h1 && r !== "arvore") { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } }
+    primeira = false;
+  }
+  window.addEventListener("hashchange", rota);
+  window.addEventListener("temamudou", () => { if (redesenho) redesenho(); if (/^#\/lugares/.test(location.hash)) rota(); });
+  let ultimaL = largura();
+  window.addEventListener("resize", () => {
+    const l = largura();
+    if (Math.abs(l - ultimaL) > 80 && redesenho && !arvoreViva) { ultimaL = l; redesenho(); }
+  });
+  rota();
+})();

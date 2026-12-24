@@ -1,0 +1,804 @@
+#!/usr/bin/env python3
+"""Lê a árvore no vault e gera os dados do site.
+
+Fonte da verdade: as fichas em Areas/Family-Tree-Davi/Pessoas/ e as notas
+de texto da mesma pasta (história, chegada, dúvidas, fontes...).
+
+Uso, da raiz do repositório:
+    python ferramentas/gerar_dados.py                 # gera dados/arvore.js e p/*.html
+    python ferramentas/gerar_dados.py --geocodificar  # também busca coordenadas dos lugares novos
+    python ferramentas/gerar_dados.py --vault "C:/caminho/do/cofrinho"
+
+Sai:
+    dados/arvore.js   os dados que o site lê (window.ARVORE = {...})
+    p/<id>.html       uma página curta por pessoa, para o link mandado no
+                      WhatsApp mostrar nome e datas na prévia
+"""
+from __future__ import annotations
+
+import argparse
+import html
+import json
+import re
+import sys
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+from datetime import date
+from pathlib import Path
+
+RAIZ = Path(__file__).resolve().parent.parent
+FERR = RAIZ / "ferramentas"
+VAULT_PADRAO = RAIZ.parent.parent  # codigos/arvore-da-familia -> cofrinho
+PASTA_ARVORE = Path("Areas") / "Family-Tree-Davi"
+
+# --------------------------------------------------------------------------
+# Privacidade: nada disto pode ir para o site.
+# --------------------------------------------------------------------------
+PROIBIDO = [
+    ("CPF", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\bCPF\b[^.;\n]*", re.I)),
+    ("RG", re.compile(r"\bRG\b\s*(n[º°o.]*\s*)?[\d.\-xX]{5,}", re.I)),
+    ("e-mail", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")),
+    ("telefone", re.compile(r"\(\d{2}\)\s?9?\d{4}-?\d{4}|\b9\d{4}-\d{4}\b|\+\d{2}\s?\(?\d{2}\)?\s?\d{4,5}-?\d{4}")),
+    ("CEP", re.compile(r"\b\d{5}-\d{3}\b")),
+    ("endereço com número", re.compile(
+        r"\b(rua|avenida|av\.|alameda|travessa|praça|estrada|rodovia)\s+[^,.;\n]{2,60},?\s*(n[º°o.]*\s*)?\d{1,5}\b", re.I)),
+    ("passaporte", re.compile(r"\bpassaporte\b\s*(n[º°o.]*\s*)?[A-Z]{0,2}\d{5,}", re.I)),
+]
+AVISOS: list[str] = []
+
+
+def limpar_privado(texto: str, onde: str) -> str:
+    for nome, rx in PROIBIDO:
+        if rx.search(texto):
+            AVISOS.append(f"{onde}: tirei {nome} -> {rx.search(texto).group(0)!r}")
+            texto = rx.sub("[retirado]", texto)
+    return texto
+
+
+# --------------------------------------------------------------------------
+# Utilidades
+# --------------------------------------------------------------------------
+def sem_acento(s: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", s) if unicodedata.category(c) != "Mn")
+
+
+def ler(p: Path) -> str:
+    return p.read_text(encoding="utf-8-sig")
+
+
+def frontmatter(txt: str) -> tuple[dict, str]:
+    if not txt.startswith("---"):
+        return {}, txt
+    fim = txt.find("\n---", 3)
+    bloco, corpo = txt[3:fim], txt[fim + 4:]
+    dados = {}
+    for linha in bloco.splitlines():
+        m = re.match(r"^([A-Za-z_]+):\s*(.*)$", linha)
+        if m:
+            v = m.group(2).strip()
+            if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                v = v[1:-1]
+            dados[m.group(1)] = v
+    return dados, corpo.lstrip("\n")
+
+
+def secoes(corpo: str) -> dict[str, str]:
+    """Divide o corpo em {'_topo': ..., 'Família': ..., ...} pelos '## '."""
+    partes = {"_topo": []}
+    atual = "_topo"
+    for linha in corpo.splitlines():
+        m = re.match(r"^##\s+(.+?)\s*$", linha)
+        if m and not linha.startswith("###"):
+            atual = m.group(1)
+            partes[atual] = []
+            continue
+        partes[atual].append(linha)
+    return {k: "\n".join(v).strip() for k, v in partes.items()}
+
+
+RX_ITEM = re.compile(r"^-\s+\*\*(.+?):\*\*\s*(.*)$")
+RX_WIKI = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]")
+
+
+def itens(bloco: str) -> list[tuple[str, str]]:
+    out = []
+    for linha in bloco.splitlines():
+        m = RX_ITEM.match(linha.strip())
+        if m:
+            out.append((m.group(1), m.group(2).strip()))
+    return out
+
+
+def links(valor: str) -> list[tuple[str, str, str]]:
+    """[(slug, nome, certeza-entre-parênteses)] de uma linha com wikilinks."""
+    out = []
+    for m in RX_WIKI.finditer(valor):
+        resto = valor[m.end():]
+        c = re.match(r"\s*\(([^)]*)\)", resto)
+        out.append((m.group(1).strip(), (m.group(2) or m.group(1)).strip(), c.group(1) if c else ""))
+    return out
+
+
+def nivel(c: str) -> str:
+    """Normaliza o grau de certeza: confirmado, familia, provavel, hipotese."""
+    c = sem_acento((c or "").lower())
+    if "hipotese" in c:
+        return "hipotese"
+    if "provav" in c:
+        return "provavel"
+    if "contado" in c or "memoria" in c:
+        return "familia"
+    if "familia" in c and "confirmado" in c:
+        return "familia"
+    if "confirmado" in c:
+        return "confirmado"
+    return ""
+
+
+# --------------------------------------------------------------------------
+# Markdown -> HTML (o pedaço que as notas usam)
+# --------------------------------------------------------------------------
+class MD:
+    def __init__(self, pessoas: set[str], rotas: dict[str, str]):
+        self.pessoas = pessoas
+        self.rotas = rotas  # nota do vault -> rota do site
+
+    def inline(self, t: str) -> str:
+        guard = {}
+
+        def guardar(s: str) -> str:
+            k = f"\x00{len(guard)}\x00"
+            guard[k] = s
+            return k
+
+        def wiki(m):
+            alvo, rot = m.group(1).strip(), (m.group(2) or m.group(1)).strip()
+            if alvo in self.pessoas:
+                return guardar(f'<a href="#/pessoa/{alvo}">{html.escape(rot)}</a>')
+            if alvo in self.rotas:
+                return guardar(f'<a href="{self.rotas[alvo]}">{html.escape(rot)}</a>')
+            return guardar(html.escape(rot))
+
+        def link(m):
+            rot, url = m.group(1), m.group(2)
+            if not re.match(r"^https?://", url):
+                return guardar(html.escape(rot))
+            return guardar(f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">{self.inline(rot)}</a>')
+
+        t = RX_WIKI.sub(wiki, t)
+        t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, t)
+        t = html.escape(t, quote=False)
+        t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
+        t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
+        t = re.sub(r"(?<![\w])_(?!\s)(.+?)(?<!\s)_(?![\w])", r"<em>\1</em>", t)
+        t = re.sub(r"`([^`]+)`", r"<code>\1</code>", t)
+        for _ in range(3):
+            for k, v in guard.items():
+                t = t.replace(k, v)
+        return t
+
+    def bloco(self, md: str, nivel_h: int = 0) -> str:
+        """Converte markdown em HTML. nivel_h desloca os títulos (## -> h{2+nivel_h})."""
+        out, para, lista, tipo = [], [], [], None
+        em_codigo = False
+
+        def fecha_para():
+            if para:
+                out.append("<p>" + self.inline(" ".join(para)) + "</p>")
+                para.clear()
+
+        def fecha_lista():
+            nonlocal tipo
+            if lista:
+                out.append(f"<{tipo}>" + "".join(f"<li>{self.inline(i)}</li>" for i in lista) + f"</{tipo}>")
+                lista.clear()
+            tipo = None
+
+        for linha in md.splitlines():
+            s = linha.strip()
+            if s.startswith("```"):
+                em_codigo = not em_codigo
+                fecha_para(); fecha_lista()
+                continue
+            if em_codigo:
+                continue
+            if not s:
+                fecha_para(); fecha_lista()
+                continue
+            m = re.match(r"^(#{1,6})\s+(.*)$", s)
+            if m:
+                fecha_para(); fecha_lista()
+                n = min(6, len(m.group(1)) + nivel_h)
+                ident = slug(m.group(2))
+                out.append(f'<h{n} id="{ident}">{self.inline(m.group(2))}</h{n}>')
+                continue
+            m = re.match(r"^>\s*\[!(\w+)\]\s*(.*)$", s)
+            if m:
+                fecha_para(); fecha_lista()
+                out.append(f'<p class="nota-{m.group(1).lower()}">{self.inline(m.group(2))}</p>')
+                continue
+            if s.startswith(">"):
+                para.append(s.lstrip("> "))
+                continue
+            m = re.match(r"^[-*]\s+(.*)$", s)
+            m2 = re.match(r"^\d+[.)]\s+(.*)$", s)
+            if m or m2:
+                fecha_para()
+                novo = "ul" if m else "ol"
+                if tipo and tipo != novo:
+                    fecha_lista()
+                tipo = novo
+                lista.append((m or m2).group(1))
+                continue
+            if lista and linha.startswith(("  ", "\t")):
+                lista[-1] += " " + s
+                continue
+            fecha_lista()
+            para.append(s)
+        fecha_para(); fecha_lista()
+        return "\n".join(out)
+
+
+def slug(t: str) -> str:
+    t = sem_acento(RX_WIKI.sub(lambda m: m.group(2) or m.group(1), t)).lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60]
+
+
+# --------------------------------------------------------------------------
+# Lugares
+# --------------------------------------------------------------------------
+UFS = {"AC": "Acre", "AL": "Alagoas", "AM": "Amazonas", "BA": "Bahia", "CE": "Ceará", "DF": "Distrito Federal",
+       "ES": "Espírito Santo", "GO": "Goiás", "MA": "Maranhão", "MG": "Minas Gerais", "MS": "Mato Grosso do Sul",
+       "MT": "Mato Grosso", "PA": "Pará", "PB": "Paraíba", "PE": "Pernambuco", "PI": "Piauí", "PR": "Paraná",
+       "RJ": "Rio de Janeiro", "RN": "Rio Grande do Norte", "RO": "Rondônia", "RR": "Roraima",
+       "RS": "Rio Grande do Sul", "SC": "Santa Catarina", "SE": "Sergipe", "SP": "São Paulo", "TO": "Tocantins"}
+PAISES = ["Portugal", "Itália", "Espanha", "França", "Bélgica", "Holanda", "Países Baixos", "Alemanha",
+          "Suíça", "Áustria", "Inglaterra", "Brasil", "Uruguai", "Argentina", "Marrocos", "Açores"]
+
+
+def separa_lugar(txt: str) -> tuple[str, bool]:
+    """'provavelmente X' -> ('X', True). Vazio quando o lugar é desconhecido."""
+    t = (txt or "").strip().strip(",. ")
+    if not t or "desconhecid" in t.lower():
+        return "", False
+    prov = False
+    if t.lower().startswith("provavelmente "):
+        t, prov = t[len("provavelmente "):], True
+    return t, prov
+
+
+REGIOES = {"Flandres": "Bélgica", "Bispado de São Paulo": "Brasil", "Sul de Minas Gerais": "Brasil"}
+
+
+def pais_de(lugar: str) -> str:
+    ult = lugar.split(",")[-1].strip()
+    if ult in REGIOES:
+        return REGIOES[ult]
+    if ult in UFS or ult in UFS.values() or ult == "Brasil":
+        return "Brasil"
+    for p in PAISES:
+        if ult == p or lugar.endswith(p):
+            return "Portugal" if p == "Açores" else p
+    return ult or "Sem país"
+
+
+def consulta_geo(lugar: str) -> str:
+    """Texto que vai para o geocodificador: primeira opção de 'A ou B, UF', UF por extenso."""
+    partes = [p.strip() for p in lugar.split(",")]
+    partes[0] = re.split(r"\s+ou\s+", partes[0])[0]
+    if partes[-1] in UFS:
+        partes[-1] = UFS[partes[-1]]
+        partes.append("Brasil")
+    return ", ".join(partes)
+
+
+def geocodifica(cache: dict, lugares: set[str]) -> None:
+    faltam = [l for l in sorted(lugares) if l not in cache]
+    if not faltam:
+        return
+    print(f"Geocodificando {len(faltam)} lugares (1 por segundo)...")
+    for i, l in enumerate(faltam, 1):
+        q = consulta_geo(l)
+        coord = None
+        tentativas = [q]
+        partes = q.split(", ")
+        if len(partes) > 2:
+            tentativas.append(", ".join(partes[1:]))  # sobe um nível se a aldeia não existir
+        for t in tentativas:
+            url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
+                {"q": t, "format": "json", "limit": 1, "accept-language": "pt-BR"})
+            req = urllib.request.Request(url, headers={"User-Agent": "arvore-da-familia-gerador/1.0"})
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    res = json.load(r)
+                if res:
+                    coord = [round(float(res[0]["lat"]), 4), round(float(res[0]["lon"]), 4)]
+                    if t != q:
+                        coord.append("aproximado")
+            except Exception as e:  # noqa: BLE001
+                print("  erro em", t, e)
+            time.sleep(1.1)
+            if coord:
+                break
+        cache[l] = coord
+        print(f"  [{i}/{len(faltam)}] {l} -> {coord}")
+
+
+# --------------------------------------------------------------------------
+# Leitura das fichas
+# --------------------------------------------------------------------------
+LADOS = {"1-Familia-proxima": "hoje", "2-Lado-do-pai": "pai", "3-Lado-da-mae": "mae"}
+
+
+def nome_de_pasta(p: str, ramos_cfg: dict) -> str:
+    if p in ramos_cfg:
+        return ramos_cfg[p]["nome"]
+    return p.replace("-", " ")
+
+
+def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
+    pessoas = {}
+    for arq in sorted(dir_pessoas.rglob("*.md")):
+        rel = arq.relative_to(dir_pessoas).parts
+        fm, corpo = frontmatter(ler(arq))
+        sec = secoes(corpo)
+        pid = arq.stem
+        lado = LADOS.get(rel[0], "outro")
+        ramo = rel[1] if len(rel) > 2 else (rel[0] if lado == "hoje" else "")
+        if lado == "hoje":
+            ramo = "1-Familia-proxima"
+        p = {
+            "id": pid,
+            "nome": re.sub(r"\s*\((cerca de )?\d{3,4}\)$", "", fm.get("title", pid)),
+            "titulo_ficha": fm.get("title", pid),
+            "parentesco": fm.get("parentesco", ""),
+            "geracao": int(fm["geracao"]) if fm.get("geracao", "").isdigit() else None,
+            "nasc": fm.get("nascimento", ""),
+            "morte": fm.get("morte", ""),
+            "certeza_txt": fm.get("certeza", ""),
+            "certeza": nivel(fm.get("certeza", "")),
+            "lado": lado,
+            "ramo": ramo,
+            "pai": None, "mae": None, "pais": [],
+            "conjuges": [], "filhos": [], "irmaos": [], "outros_filhos": [],
+            "_sec": sec,
+        }
+        for rot, val in itens(sec.get("_topo", "")):
+            r = sem_acento(rot.lower())
+            if r == "nascimento":
+                resto = val
+                if p["nasc"] and resto.startswith(p["nasc"]):
+                    resto = resto[len(p["nasc"]):]
+                p["est"] = "estimativa" in resto[:30]
+                resto = re.sub(r"^\s*\(estimativa\)|^\s*,\s*estimativa", "", resto).lstrip(", ")
+                p["lugar"], p["lugar_prov"] = separa_lugar(resto)
+            elif r == "morte":
+                resto = val
+                if p["morte"] and resto.startswith(p["morte"]):
+                    resto = resto[len(p["morte"]):]
+                p["lugar_morte"] = resto.lstrip(", ").strip()
+            elif r == "outros lugares":
+                p["outros_lugares"] = val
+            elif r == "por que e lembrado":
+                p["lembrado"] = val
+            elif r == "certeza":
+                p["certeza_txt"] = val or p["certeza_txt"]
+        for rot, val in itens(sec.get("Família", "")):
+            r = sem_acento(rot.lower())
+            ls = links(val)
+            if r == "pai" and ls:
+                p["pai"] = {"id": ls[0][0], "c": nivel(ls[0][2]) or nivel(p["certeza_txt"]), "ct": ls[0][2]}
+            elif r == "mae" and ls:
+                p["mae"] = {"id": ls[0][0], "c": nivel(ls[0][2]) or nivel(p["certeza_txt"]), "ct": ls[0][2]}
+            elif r == "pais":
+                p["pais"] = [l[0] for l in ls]
+            elif r in ("marido", "esposa", "casou com"):
+                for l in ls:
+                    p["conjuges"].append({"id": l[0], "rotulo": rot})
+                if not ls and val and "não" not in val.lower():
+                    p["conjuges"].append({"nome": val, "rotulo": rot})
+            elif r in ("filhos na arvore", "filhos"):
+                p["filhos"] += [l[0] for l in ls]
+            elif r == "irmaos":
+                p["irmaos"] += [l[0] for l in ls]
+            elif r == "outros filhos conhecidos":
+                p["outros_filhos"] = [x.strip() for x in re.split(r",\s*(?![^()]*\))", val) if x.strip()]
+        # elos da seção Certeza
+        p["elos"] = {}
+        for rot, val in itens(sec.get("Certeza", "")):
+            m = RX_WIKI.search(rot)
+            if rot.startswith("Elo com") and m:
+                p["elos"][m.group(1)] = nivel(val)
+            elif rot.startswith("Caminho"):
+                p["caminho_md"] = val
+        pessoas[pid] = p
+    return pessoas
+
+
+def ler_vidas(arq: Path) -> tuple[dict, list]:
+    """Títulos das histórias de 'A vida de cada um' e os grupos."""
+    titulos, grupos = {}, []
+    if not arq.exists():
+        return titulos, grupos
+    _, corpo = frontmatter(ler(arq))
+    titulo = None
+    for linha in corpo.splitlines():
+        if linha.startswith("## "):
+            grupos.append({"nome": linha[3:].strip(), "pessoas": []})
+        elif linha.startswith("### "):
+            titulo = linha[4:].strip()
+        elif titulo and linha.startswith("[["):
+            m = RX_WIKI.match(linha)
+            if m:
+                titulos[m.group(1)] = titulo
+                if grupos:
+                    grupos[-1]["pessoas"].append(m.group(1))
+            titulo = None
+    return titulos, grupos
+
+
+# --------------------------------------------------------------------------
+# Montagem
+# --------------------------------------------------------------------------
+def montar(vault: Path, geocodificar: bool) -> dict:
+    base = vault / PASTA_ARVORE
+    if not base.exists():
+        sys.exit(f"Não achei a pasta da árvore em {base}. Use --vault.")
+    ramos_cfg = json.loads(ler(FERR / "ramos.json"))
+    pessoas = ler_fichas(base / "Pessoas", ramos_cfg)
+    ids = set(pessoas)
+
+    rotas = {
+        "Historia-da-Familia": "#/historia", "Chegada-da-Familia-ao-Brasil": "#/historia/chegada",
+        "Vida-de-Cada-Um": "#/historia/vidas", "Pessoas-Conhecidas-da-Familia": "#/historia/nomes",
+        "Duvidas-da-Arvore": "#/falta", "Fontes-da-Arvore": "#/fontes", "Arvore-Genealogica": "#/arvore",
+    }
+    md = MD(ids, rotas)
+
+    # quem é a raiz (Davi)
+    raiz = next((k for k, v in pessoas.items() if v["geracao"] == 0), None) or next(iter(pessoas))
+
+    # pais vindos de "Pais:" (parentes de hoje)
+    for p in pessoas.values():
+        for pid in p["pais"]:
+            if pid not in ids:
+                continue
+            ja = {x["id"] for x in (p["pai"], p["mae"]) if x}
+            if pid in ja:
+                continue
+            alvo = "pai" if not p["pai"] and _parece_homem(pessoas[pid]) else ("mae" if not p["mae"] else "pai")
+            if p[alvo] is None:
+                p[alvo] = {"id": pid, "c": nivel(p["certeza_txt"]) or "familia", "ct": ""}
+
+    # descarta elos para fichas que não existem
+    for p in pessoas.values():
+        for k in ("pai", "mae"):
+            if p[k] and p[k]["id"] not in ids:
+                AVISOS.append(f"{p['id']}: {k} aponta para ficha que não existe ({p[k]['id']})")
+                p[k] = None
+
+    # filhos e cônjuges nos dois sentidos
+    for p in pessoas.values():
+        for k in ("pai", "mae"):
+            if p[k]:
+                pai = pessoas[p[k]["id"]]
+                if p["id"] not in pai["filhos"]:
+                    pai["filhos"].append(p["id"])
+        for c in p["conjuges"]:
+            cid = c.get("id")
+            if cid in ids and not any(x.get("id") == p["id"] for x in pessoas[cid]["conjuges"]):
+                pessoas[cid]["conjuges"].append({"id": p["id"], "rotulo": "Casou com"})
+    for p in pessoas.values():
+        p["filhos"] = [f for f in dict.fromkeys(p["filhos"]) if f in ids]
+        p["conjuges"] = [c for c in p["conjuges"] if c.get("id", "x") in ids or "nome" in c]
+        # pai e mãe do mesmo filho viram cônjuges, se a ficha não disse
+    for p in pessoas.values():
+        if p["pai"] and p["mae"]:
+            a, b = pessoas[p["pai"]["id"]], pessoas[p["mae"]["id"]]
+            if not any(c.get("id") == b["id"] for c in a["conjuges"]):
+                a["conjuges"].append({"id": b["id"], "rotulo": "Casou com"})
+            if not any(c.get("id") == a["id"] for c in b["conjuges"]):
+                b["conjuges"].append({"id": a["id"], "rotulo": "Casou com"})
+
+    # irmãos: mesmos pais + os escritos na ficha
+    for p in pessoas.values():
+        s = set(p["irmaos"])
+        for k in ("pai", "mae"):
+            if p[k]:
+                s |= set(pessoas[p[k]["id"]]["filhos"])
+        s.discard(p["id"])
+        p["irmaos"] = sorted((x for x in s if x in ids), key=lambda x: _ano(pessoas[x]["nasc"]) or 9999)
+
+    # numeração de antepassados (1 = raiz, 2n pai, 2n+1 mãe)
+    ahnen = {}
+    fila = [(1, raiz)]
+    while fila:
+        n, pid = fila.pop(0)
+        ahnen[n] = pid
+        p = pessoas[pid]
+        if p["pai"]:
+            fila.append((2 * n, p["pai"]["id"]))
+        if p["mae"]:
+            fila.append((2 * n + 1, p["mae"]["id"]))
+    numeros = {}
+    for n, pid in ahnen.items():
+        numeros.setdefault(pid, []).append(n)
+
+    titulos, grupos_vidas = ler_vidas(base / "Vida-de-Cada-Um.md")
+
+    # fontes: lista única, cada pessoa aponta para índices
+    fontes, idx_fonte = [], {}
+    for p in pessoas.values():
+        p["f"] = []
+        for linha in p["_sec"].get("Fontes", "").splitlines():
+            s = linha.strip()
+            if not s.startswith("- "):
+                continue
+            s = limpar_privado(s[2:], f"fonte de {p['id']}")
+            if s not in idx_fonte:
+                idx_fonte[s] = len(fontes)
+                fontes.append(md.inline(s))
+            p["f"].append(idx_fonte[s])
+
+    # lugares
+    cache_geo_arq = FERR / "lugares.json"
+    cache_geo = json.loads(ler(cache_geo_arq)) if cache_geo_arq.exists() else {}
+    usados = {p.get("lugar") for p in pessoas.values() if p.get("lugar")}
+    if geocodificar:
+        geocodifica(cache_geo, usados)
+        cache_geo_arq.write_text(json.dumps(dict(sorted(cache_geo.items())), ensure_ascii=False, indent=1),
+                                 encoding="utf-8")
+
+    lugares = {}
+    for p in pessoas.values():
+        l = p.get("lugar")
+        if not l:
+            continue
+        g = lugares.setdefault(l, {"nome": l, "pais": pais_de(l), "geo": cache_geo.get(l), "pessoas": []})
+        g["pessoas"].append(p["id"])
+
+    # ramos
+    ramos = []
+    for pasta, cfg in ramos_cfg.items():
+        membros = [p["id"] for p in pessoas.values() if p["ramo"] == pasta]
+        if not membros:
+            continue
+        ramos.append({"id": slug(cfg["nome"]), "pasta": pasta, "nome": cfg["nome"], "lado": cfg.get("lado", ""),
+                      "texto": cfg.get("texto", ""), "historia": cfg.get("historia", ""), "pessoas": membros})
+    conhecidas = {r["pasta"] for r in ramos}
+    for pasta in sorted({p["ramo"] for p in pessoas.values()} - conhecidas):
+        membros = [p["id"] for p in pessoas.values() if p["ramo"] == pasta]
+        lado = next((pessoas[m]["lado"] for m in membros), "")
+        ramos.append({"id": slug(pasta), "pasta": pasta, "nome": nome_de_pasta(pasta, ramos_cfg), "lado": lado,
+                      "texto": "", "historia": "", "pessoas": membros})
+        AVISOS.append(f"ramo novo sem nome em ferramentas/ramos.json: {pasta}")
+
+    # textos longos das notas
+    def pagina(nome: str, nivel_h: int = 0) -> dict:
+        arq = base / f"{nome}.md"
+        if not arq.exists():
+            return {}
+        fm, corpo = frontmatter(ler(arq))
+        corpo = re.sub(r"^#\s+.*\n", "", corpo, count=1)
+        corpo = limpar_privado(corpo, nome)
+        return {"titulo": fm.get("title", nome), "html": md.bloco(corpo, nivel_h)}
+
+    paginas = {
+        "historia": pagina("Historia-da-Familia"),
+        "chegada": pagina("Chegada-da-Familia-ao-Brasil"),
+        "vidas": pagina("Vida-de-Cada-Um"),
+        "nomes": pagina("Pessoas-Conhecidas-da-Familia"),
+        "falta": pagina("Duvidas-da-Arvore"),
+        "fontes": pagina("Fontes-da-Arvore"),
+    }
+    # história de cada ramo: a seção de mesmo nome em Historia-da-Familia
+    _, hist = frontmatter(ler(base / "Historia-da-Familia.md"))
+    hsec = secoes(hist)
+    for r in ramos:
+        alvo = r.get("historia") or r["nome"]
+        if alvo in hsec:
+            r["historia_html"] = md.bloco(limpar_privado(hsec[alvo], f"história de {r['nome']}"))
+
+    # chegadas (para a linha do tempo da página inicial)
+    chegadas = []
+    _, cheg = frontmatter(ler(base / "Chegada-da-Familia-ao-Brasil.md"))
+    for nome_s, txt in secoes(cheg).items():
+        m = re.match(r"^(.*?),\s*(em|entre|até)\s+(.*)$", nome_s)
+        if not m:
+            continue
+        anos = [int(a) for a in re.findall(r"\d{4}", m.group(3))]
+        quem = []
+        for rot, val in itens(txt):
+            if rot.startswith("Quem veio"):
+                quem = [l[0] for l in links(val) if l[0] in ids]
+        chegadas.append({"familias": m.group(1), "quando": f"{m.group(2)} {m.group(3)}", "anos": anos,
+                         "pessoas": quem, "ancora": slug(nome_s)})
+
+    # fotos
+    fotos_arq = RAIZ / "fotos" / "fotos.json"
+    fotos = json.loads(ler(fotos_arq)) if fotos_arq.exists() else []
+    fotos = [f for f in fotos if all(pid in ids for pid in f.get("pessoas", []))]
+
+    # saída por pessoa
+    saida = {}
+    for p in pessoas.values():
+        sec = p["_sec"]
+        o = {"n": p["nome"], "t": p["titulo_ficha"]}
+        for k_out, k_in in (("nasc", "nasc"), ("morte", "morte"), ("lugar", "lugar"), ("lm", "lugar_morte"),
+                            ("ol", "outros_lugares"), ("par", "parentesco"), ("lem", "lembrado")):
+            if p.get(k_in):
+                o[k_out] = limpar_privado(p[k_in], p["id"])
+        if p.get("lugar_prov"):
+            o["lp"] = 1
+        if p.get("est"):
+            o["est"] = 1
+        if p["geracao"] is not None:
+            o["g"] = p["geracao"]
+        o["c"] = p["certeza"] or "hipotese"
+        if p["certeza_txt"] and nivel(p["certeza_txt"]) in ("familia",):
+            o["ct"] = p["certeza_txt"]
+        for k in ("pai", "mae"):
+            if p[k]:
+                o[k] = p[k]["id"]
+                o[k + "C"] = p[k]["c"] or "hipotese"
+        if p["conjuges"]:
+            o["cj"] = [[c.get("id", ""), c.get("nome", ""), c["rotulo"]] for c in p["conjuges"]]
+        if p["filhos"]:
+            o["fi"] = p["filhos"]
+        if p["irmaos"]:
+            o["ir"] = p["irmaos"]
+        if p["outros_filhos"]:
+            o["of"] = p["outros_filhos"]
+        if sec.get("O que se sabe"):
+            o["sabe"] = md.bloco(limpar_privado(sec["O que se sabe"], p["id"]))
+        if sec.get("Como era a época"):
+            o["epoca"] = md.bloco(limpar_privado(sec["Como era a época"], p["id"]))
+        if p.get("caminho_md"):
+            o["cam"] = md.inline(p["caminho_md"])
+        if p["id"] in titulos:
+            o["tt"] = titulos[p["id"]]
+        if p["id"] in numeros:
+            o["a"] = sorted(numeros[p["id"]])
+        o["r"] = slug(ramos_cfg.get(p["ramo"], {}).get("nome", p["ramo"])) if p["ramo"] else ""
+        o["l"] = p["lado"]
+        o["f"] = p["f"]
+        saida[p["id"]] = o
+
+    # estatística dos elos filho -> pai/mãe
+    contagem = {"confirmado": 0, "provavel": 0, "hipotese": 0, "familia": 0}
+    for p in pessoas.values():
+        for k in ("pai", "mae"):
+            if p[k] and p["id"] in numeros:
+                contagem[p[k]["c"] or "hipotese"] += 1
+    anos = [_ano(p["nasc"]) for p in pessoas.values() if p["id"] in numeros and _ano(p["nasc"])]
+    stats = {
+        "antepassados": len(numeros) - 1,
+        "parentes": sum(1 for p in pessoas.values() if p["id"] not in numeros),
+        "geracoes": max(p["geracao"] or 0 for p in pessoas.values()),
+        "elos": contagem,
+        "mais_antigo": min(anos) if anos else None,
+        "paises": sorted({g["pais"] for g in lugares.values()}),
+    }
+
+    return {
+        "gerado": date.today().isoformat(),
+        "raiz": raiz,
+        "stats": stats,
+        "pessoas": saida,
+        "ahnen": {str(k): v for k, v in sorted(ahnen.items())},
+        "ramos": ramos,
+        "fontes": fontes,
+        "lugares": sorted(lugares.values(), key=lambda g: (g["pais"], g["nome"])),
+        "chegadas": chegadas,
+        "vidas": grupos_vidas,
+        "paginas": paginas,
+        "fotos": fotos,
+    }
+
+
+def _ano(s: str):
+    m = re.search(r"\d{4}", s or "")
+    return int(m.group(0)) if m else None
+
+
+def _parece_homem(p: dict) -> bool:
+    par = sem_acento(p.get("parentesco", "").lower())
+    return bool(re.match(r"^(pai|irmao|tio|avo\b|filho|primo|marido)", par)) or any(
+        c["rotulo"] == "Esposa" for c in p["conjuges"])
+
+
+# --------------------------------------------------------------------------
+# Páginas curtas por pessoa (prévia no WhatsApp)
+# --------------------------------------------------------------------------
+def anos_txt(o: dict) -> str:
+    a, b = o.get("nasc", ""), o.get("morte", "")
+    if a and b:
+        return f"{a} a {b}"
+    return a or (f"morte {b}" if b else "")
+
+
+def paginas_pessoa(dados: dict, site_url: str) -> int:
+    pasta = RAIZ / "p"
+    pasta.mkdir(exist_ok=True)
+    for velho in pasta.glob("*.html"):
+        velho.unlink()
+    retratos = {}
+    for f in dados["fotos"]:
+        for pid in f.get("pessoas", []):
+            if f.get("retrato") == pid or pid not in retratos:
+                retratos[pid] = f
+    for pid, o in dados["pessoas"].items():
+        desc = ", ".join(x for x in (anos_txt(o), o.get("lugar", "")) if x)
+        if o.get("par"):
+            desc = (o["par"][0].upper() + o["par"][1:] + ". " + desc).strip(". ")
+        img = f"{site_url}img/og.jpg"
+        if pid in retratos:
+            img = f"{site_url}fotos/{retratos[pid]['arquivo']}-retrato.jpg"
+        t = html.escape(o["n"])
+        d = html.escape(desc)
+        alvo = f"../#/pessoa/{urllib.parse.quote(pid)}"
+        (pasta / f"{pid}.html").write_text(f"""<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<title>{t}</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{t}">
+<meta property="og:description" content="{d}">
+<meta property="og:image" content="{img}">
+<meta property="og:url" content="{site_url}p/{pid}.html">
+<meta http-equiv="refresh" content="0; url={alvo}">
+<link rel="canonical" href="{alvo}">
+<script>location.replace({json.dumps(alvo)})</script>
+</head><body><p><a href="{alvo}">{t}</a></p></body></html>
+""", encoding="utf-8")
+    return len(dados["pessoas"])
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do cofrinho (o vault)")
+    ap.add_argument("--geocodificar", action="store_true", help="busca no OpenStreetMap as coordenadas que faltam")
+    a = ap.parse_args()
+
+    cfg = json.loads(ler(FERR / "config.json"))
+    dados = montar(a.vault.resolve(), a.geocodificar)
+    txt = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
+    # segunda peneira, no arquivo inteiro
+    for nome, rx in PROIBIDO:
+        for m in rx.finditer(txt):
+            AVISOS.append(f"ATENÇÃO, ainda no arquivo final: {nome} -> {m.group(0)!r}")
+    (RAIZ / "dados").mkdir(exist_ok=True)
+    (RAIZ / "dados" / "arvore.js").write_text(
+        "// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
+        f"window.ARVORE={txt};\n", encoding="utf-8")
+    site_url = cfg["site_url"].rstrip("/") + "/"
+    n = paginas_pessoa(dados, site_url)
+    # a capa também precisa do endereço completo da imagem de prévia
+    idx = RAIZ / "index.html"
+    h = idx.read_text(encoding="utf-8")
+    h2 = re.sub(r'(<meta property="og:image" content=")[^"]*(")', rf"\g<1>{site_url}img/og.jpg\g<2>", h)
+    h2 = re.sub(r'(<meta property="og:url" content=")[^"]*(")', rf"\g<1>{site_url}\g<2>", h2)
+    # versão dos dados no endereço do script, para o celular não ficar com a cópia velha
+    import hashlib
+    versao = hashlib.sha1(txt.encode("utf-8")).hexdigest()[:8]
+    h2 = re.sub(r'src="dados/arvore\.js(\?v=[^"]*)?"', f'src="dados/arvore.js?v={versao}"', h2)
+    if h2 != h:
+        idx.write_text(h2, encoding="utf-8")
+    s = dados["stats"]
+    sem_geo = sorted(g["nome"] for g in dados["lugares"] if not g["geo"])
+    print(f"Pronto: {len(dados['pessoas'])} pessoas ({s['antepassados']} antepassados, {s['parentes']} parentes), "
+          f"{len(dados['fontes'])} fontes, {len(dados['lugares'])} lugares, {len(dados['fotos'])} fotos, "
+          f"{n} páginas em p/.")
+    print(f"Elos: {s['elos']}")
+    if sem_geo:
+        print(f"{len(sem_geo)} lugares fora do mapa: {', '.join(sem_geo)}. Lugar novo: rode com --geocodificar. "
+              "Para corrigir um ponto, edite ferramentas/lugares.json ([lat, lon] ou null).")
+    for av in AVISOS:
+        print("AVISO:", av)
+
+
+if __name__ == "__main__":
+    main()

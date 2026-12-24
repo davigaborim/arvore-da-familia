@@ -1,0 +1,14 @@
+{
+  "1-Familia-proxima": {"nome": "Família de hoje", "lado": "hoje", "texto": "Davi, os pais, os avós, os tios, os primos e as famílias de quem casou."},
+  "Pereira-e-Tarrafa": {"nome": "Pereira e Tarrafa", "lado": "pai", "texto": "Pastores de Pereira e Santo Varão, perto de Coimbra, em Portugal."},
+  "Fernandes-Trovao": {"nome": "Fernandes Trovão", "lado": "pai", "texto": "De Rio Mau, em Vila do Conde, e de Povolide, perto de Viseu, em Portugal."},
+  "Marcolino-e-Ziviani": {"nome": "Marcolino e Ziviani", "lado": "pai", "texto": "De Bergantino, na Itália, e de Juiz de Fora, em Minas Gerais."},
+  "Brambilla-e-Vieira-de-Camargo": {"nome": "Brambilla e Vieira de Camargo", "lado": "pai", "texto": "Imigrantes italianos em Tatuí e famílias antigas do interior paulista."},
+  "Camargo-de-Tatui": {"nome": "Camargo de Tatuí", "lado": "pai", "historia": "Brambilla e Vieira de Camargo", "texto": "Os Camargo de Tatuí e de Itu, pela mãe de Verônica."},
+  "Antigos-de-Sao-Paulo": {"nome": "Antigos de São Paulo", "lado": "pai", "historia": "Brambilla e Vieira de Camargo", "texto": "Famílias paulistas dos séculos XVI a XVIII, quase todas pela Genealogia Paulistana."},
+  "Moreira": {"nome": "Moreira", "lado": "mae", "historia": "Moreira e antigos de Minas", "texto": "Lavradores de Cássia dos Coqueiros e Cajuru, em São Paulo."},
+  "Antigos-de-Minas-e-Sao-Paulo": {"nome": "Antigos de Minas e São Paulo", "lado": "mae", "historia": "Moreira e antigos de Minas", "texto": "Do sul de Minas e de São Paulo, até o norte de Portugal."},
+  "Dos-Reis-e-Masetti": {"nome": "Dos Reis e Masetti", "lado": "mae", "texto": "Cássia dos Coqueiros, Guastalla e Gênova."},
+  "Gaborim": {"nome": "Gaborim", "lado": "mae", "texto": "De Rosà, no Vêneto, e de Mirandola, perto de Módena, para Bragança Paulista."},
+  "Seleguim-e-Zangirolami": {"nome": "Seleguim e Zangirolami", "lado": "mae", "texto": "Do campo de Pádua para Campinas, em 1891."}
+}

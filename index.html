@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Árvore da família Gaborim Fernandes Pereira</title>
+<meta name="description" content="Antepassados da família Gaborim Fernandes Pereira, de Portugal, da Itália e do Brasil colonial, com fontes e o grau de certeza de cada ligação.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Árvore da família Gaborim Fernandes Pereira">
+<meta property="og:description" content="Antepassados de Portugal, da Itália e do Brasil colonial, com fontes e o grau de certeza de cada ligação.">
+<meta property="og:image" content="https://davigaborim.github.io/arvore-da-familia/img/og.jpg">
+<meta property="og:url" content="https://davigaborim.github.io/arvore-da-familia/">
+<meta name="theme-color" content="#1f4436">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,500;0,700;0,800;1,500&family=Alegreya+Sans:wght@400;500;700&family=Courier+Prime:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/site.css?v=1">
+<script>
+  // tema antes de pintar, para não piscar
+  try { var t = localStorage.getItem("tema"); if (t) document.documentElement.dataset.tema = t;
+    else if (matchMedia("(prefers-color-scheme: dark)").matches) document.documentElement.dataset.tema = "escuro"; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="topo">
+  <div class="miolo">
+    <a class="marca" href="#/" aria-label="Árvore da família, início">
+      <svg viewBox="0 0 30 36" aria-hidden="true"><ellipse cx="15" cy="18" rx="13.5" ry="16.5" fill="none" stroke="currentColor" stroke-width="1.6"/><ellipse cx="15" cy="18" rx="10" ry="13" fill="none" stroke="currentColor" stroke-width=".8"/><path d="M15 29V15M15 21l-5-5M15 18l5-5M15 24l4-3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+      <b>Árvore da família</b>
+    </a>
+    <nav class="menu" aria-label="Páginas" id="menu"></nav>
+    <div class="busca" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <label class="sr" for="busca-topo">Procurar um nome</label>
+      <input id="busca-topo" type="search" placeholder="Procurar um nome" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="ico so-celular" id="abre-busca" aria-label="Procurar um nome"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+    <button class="ico" id="tema" aria-label="Trocar entre claro e escuro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+    <button class="ico so-celular" id="abre-menu" aria-label="Abrir o menu" aria-expanded="false" aria-controls="gaveta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</header>
+
+<div class="gaveta" id="gaveta" hidden role="dialog" aria-modal="true" aria-label="Menu">
+  <div class="cab"><b class="marca"><span style="font:800 1.25rem var(--f-titulo)">Árvore da família</span></b>
+    <button class="ico" id="fecha-menu" aria-label="Fechar o menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div>
+  <nav aria-label="Páginas" id="menu-gaveta"></nav>
+</div>
+
+<div class="busca-cheia" id="busca-cheia" hidden role="dialog" aria-modal="true" aria-label="Procurar um nome">
+  <div class="cab">
+    <div class="busca" role="search">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <label class="sr" for="busca-cel">Procurar um nome</label>
+      <input id="busca-cel" type="search" placeholder="Procurar um nome" autocomplete="off" spellcheck="false">
+    </div>
+    <button class="ico" id="fecha-busca" aria-label="Fechar a busca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
+
+<main id="conteudo" tabindex="-1">
+  <noscript><div class="miolo pagina"><h1>Árvore da família</h1><p>Este site precisa de JavaScript. Ative o JavaScript no navegador e recarregue a página.</p></div></noscript>
+</main>
+
+<footer class="rodape" id="rodape"></footer>
+
+<script src="dados/arvore.js?v=5c6e4cf6"></script>
+<script src="js/comum.js?v=1"></script>
+<script src="js/arvore.js?v=1"></script>
+<script src="js/paginas.js?v=1"></script>
+</body>
+</html>
