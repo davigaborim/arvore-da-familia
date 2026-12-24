@@ -354,6 +354,7 @@
        outro lado, depois o nome curto */
     function arrumaNomes(itens) {
       const caixas = itens.map((t) => [t.x - t.r - 1, t.y - t.r - 1, t.x + t.r + 1, t.y + t.r + 1]);
+      caixas.push([W - 64, H - 118, W, H]); // botões de aproximar e afastar, no canto de baixo à direita
       const sobra = (b) => caixas.reduce((s, c) => s + Math.max(0, Math.min(b[2], c[2]) - Math.max(b[0], c[0])) * Math.max(0, Math.min(b[3], c[3]) - Math.max(b[1], c[1])), 0);
       const mede = (e, txt) => { if (e.textContent !== txt) e.textContent = txt; try { return e.getComputedTextLength(); } catch (x) { return txt.length * 7; } };
       // prioridade: quem foi escolhido, Davi, os pontos onde as linhas se separam; o resto só se couber
