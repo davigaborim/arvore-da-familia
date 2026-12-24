@@ -366,6 +366,8 @@
   /* ======================================================================
      Painel de quem foi tocado
      ====================================================================== */
+  /* o número de antepassado diz o sexo (par: homem, ímpar: mulher); de quem não é antepassado não se sabe */
+  const filhoOuFilha = (id) => { const a = P[id] && P[id].a; return a && a[0] > 1 ? (a[0] % 2 ? "filha" : "filho") : "filho ou filha"; };
   Arv.painel = function (el, id, acoes) {
     const p = P[id];
     if (!p) { el.hidden = true; return; }
@@ -385,7 +387,7 @@
       <div class="familia-bloco" style="margin-top:14px"><ul>
         ${lig("pai", p.pai, p.paiC)}${lig("mãe", p.mae, p.maeC)}
         ${(p.cj || []).filter((c) => c[0]).map((c) => lig(c[2].toLowerCase(), c[0])).join("")}
-        ${(p.fi || []).map((f) => lig("filho ou filha", f)).join("")}
+        ${(p.fi || []).map((f) => lig(filhoOuFilha(f), f)).join("")}
       </ul></div>`;
     el.hidden = false;
   };
