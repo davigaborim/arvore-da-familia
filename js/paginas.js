@@ -346,7 +346,7 @@
         <label class="sr" for="filtro-ramo">Ramo</label>
         <select id="filtro-ramo"><option value="">Todos os ramos</option>${D.ramos.map((r) => `<option value="${r.id}"${filtro.ramo === r.id ? " selected" : ""}>${esc(r.nome)}</option>`).join("")}</select>
         <label class="sr" for="filtro-ordem">Ordem</label>
-        <select id="filtro-ordem"><option value="nome">Por nome</option><option value="ger"${filtro.ordem === "ger" ? " selected" : ""}>Por geração</option><option value="ano"${filtro.ordem === "ano" ? " selected" : ""}>Por ano de nascimento</option></select>
+        <select id="filtro-ordem"><option value="nome">Por nome</option><option value="ger"${filtro.ordem === "ger" ? " selected" : ""}>Por geração</option><option value="ano"${filtro.ordem === "ano" ? " selected" : ""}>Por ano de nascimento</option><option value="chance"${filtro.ordem === "chance" ? " selected" : ""}>Por chance de ser antepassado</option></select>
         <div class="chips" role="group" aria-label="Grau de certeza">
           ${[["", "Todos"], ["confirmado", "Confirmado"], ["provavel", "Provável"], ["hipotese", "Hipótese"], ["familia", "Pela família"]].map(([v, t]) => `<button data-c="${v}" aria-pressed="${filtro.c === v}">${t}</button>`).join("")}</div>
       </div>
@@ -374,6 +374,11 @@
         const g = (id) => (P[id].g == null ? -1 : P[id].g);
         ids.sort((a, b) => g(a) - g(b) || nomeOrd(a, b));
         grupo = (id) => { const x = g(id); return x < 0 ? "Parentes de hoje" : x === 0 ? A.nomeCurto(D.raiz) : NOME_GER[x] || `${x} gerações acima`; };
+      } else if (filtro.ordem === "chance") {
+        const ch = (id) => (id === D.raiz ? 2 : A.chance(id) ?? -1);
+        ids.sort((a, b) => ch(b) - ch(a) || nomeOrd(a, b));
+        const faixa = (v) => (v >= 0.5 ? "Chance de 50% ou mais" : v >= 0.2 ? "Chance de 20 a 50%" : v >= 0.1 ? "Chance de 10 a 20%" : v >= 0.05 ? "Chance de 5 a 10%" : v >= 0.01 ? "Chance de 1 a 5%" : "Chance menor que 1%");
+        grupo = (id) => (id === D.raiz ? A.nomeCurto(D.raiz) : A.chance(id) == null ? "Parentes de hoje" : faixa(A.chance(id)));
       } else {
         const y = (id) => ano(P[id].nasc) || 99999;
         ids.sort((a, b) => y(a) - y(b) || nomeOrd(a, b));
@@ -384,7 +389,8 @@
       ids.forEach((id) => {
         const gr = grupo(id);
         if (gr !== atual) { atual = gr; html.push(`<li class="grupo-letra" aria-hidden="true">${esc(gr)}</li>`); }
-        html.push(`<li>${A.pessoaLinha(id, A.certChip(P[id].c))}</li>`);
+        const ch = filtro.ordem === "chance" && id !== D.raiz && A.chance(id) != null ? `<span class="dado">${A.pct(A.chance(id))}</span> · ` : "";
+        html.push(`<li>${A.pessoaLinha(id, ch + A.certChip(P[id].c))}</li>`);
       });
       // as primeiras linhas aparecem já; o resto entra nos quadros seguintes
       const vez = ++pintura;
