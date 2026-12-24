@@ -552,7 +552,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
             if p[k]:
                 s |= set(pessoas[p[k]["id"]]["filhos"])
         s.discard(p["id"])
-        p["irmaos"] = sorted((x for x in s if x in ids), key=lambda x: _ano(pessoas[x]["nasc"]) or 9999)
+        p["irmaos"] = sorted((x for x in s if x in ids), key=lambda x: (_ano(pessoas[x]["nasc"]) or 9999, x))
 
     # numeração de antepassados (1 = raiz, 2n pai, 2n+1 mãe)
     ahnen = {}
