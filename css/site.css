@@ -487,10 +487,46 @@ a.pessoa-linha:hover { background: var(--folha-2); color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+.so-impressao { display: none; }
+/* ---------- impressão da página da pessoa ---------- */
 @media print {
-  .topo, .rodape, .linha-acao, .zoom-ctl, .acoes-palco { display: none !important; }
-  body { background: #fff; }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  html:root, html:root[data-tema][data-tema] {
+    color-scheme: light; --papel: #fff; --folha: #fff; --folha-2: #f1f1f1; --tinta: #111; --tinta-2: #444; --linha: #0003;
+  }
+  body { background: #fff !important; padding: 0 !important; font-size: 10.5pt; line-height: 1.45; }
+  .topo, .rodape, .gaveta, .busca-cheia, .pular, .linha-acao, .zoom-ctl, .acoes-palco, .mapa-acoes, .vaga-foto, .aviso-copiado { display: none !important; }
+  main { min-height: 0; padding: 0; }
+  .miolo { max-width: none; padding: 0; }
+  a { color: inherit !important; text-decoration: none; }
+  .ficha-cab { padding: 4pt 0 10pt; margin: 0 0 10pt; box-shadow: none !important; border: 0 !important; background: none !important; grid-template-columns: auto minmax(0, 1fr) !important; }
+  .ficha-cab > div { display: block !important; }
+  .ficha-cab .retrato.grande { --t: 80px; }
+  .ficha-cab h1 { font-size: 22pt; }
+  .caminho { display: block; margin: 0 0 12pt; break-inside: auto; }
+  .caminho-txt { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; outline: 0 !important; display: block !important; }
+  .caminho-txt h2 { font-size: 14pt; border: 0 !important; text-align: left !important; }
+  .chance b { font-size: 22pt; }
+  .chance-linhas button { border: 1px solid #0003 !important; background: none !important; min-height: 0; padding: 3pt 6pt; }
+  .caminho-col { break-inside: avoid; margin: 8pt 0; }
+  .caminho-mapa, html.imprimindo .caminho-mapa { height: 150mm !important; width: 100% !important; border: 1px solid #0003 !important; box-shadow: none !important; outline: 0 !important; background: #fff !important; }
+  .caminho-mapa::before, .lt-ano-fundo { display: none !important; }
+  .caminho-mapa, .caminho-mapa * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .caminho-trilhas { display: block; }
+  .trilha { break-inside: avoid; border: 0 !important; padding: 2pt 0 !important; background: none !important; font-size: 9pt; margin: 0 0 4pt !important; }
+  .trilha a, .trilha .eu { min-height: 0; padding: 0 2pt; }
+  .ficha-corpo { display: block; padding: 0; }
+  .ficha-corpo section, .epoca, .familia-bloco { background: none !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; padding: 0 !important; }
+  .fc-f { position: static; margin: 8pt 0; }
+  .pessoa-linha { min-height: 0; padding: 2pt 0; margin: 0 !important; }
+  .ficha-corpo section:has(> .vaga-foto) { display: none; }
+  .pessoa-linha .retrato { display: none; }
+  h2 { break-after: avoid; }
+  .fontes-lista li { break-inside: avoid; }
+  .so-impressao { display: block; margin-top: 14pt; padding-top: 6pt; border-top: 1px solid #0003; font-size: 8.5pt; color: #444; }
 }
+/* enquanto o navegador monta a impressão, o mapa já toma o tamanho do papel */
+html.imprimindo .caminho-mapa { height: 150mm; width: 182mm; }
 
 /* ---------- linha do tempo de bolinhas (js/linha.js) ---------- */
 .lt { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }

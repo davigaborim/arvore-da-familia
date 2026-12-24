@@ -670,6 +670,13 @@
       },
       girarPara: (ids) => { if (modo !== "r") return; girarPara(ids); enquadrar(ultimoQuadro); },
       redesenhar: () => { montar(); enquadrar(ultimoQuadro); },
+      /* redesenha na hora (sem esperar o próximo quadro), para a impressão */
+      agora: () => {
+        if (!medir() && !W) return;
+        const novo = op.modo || A.Linha.modo(casa.clientWidth);
+        if (novo !== modo) { modo = novo; el.dataset.modo = modo; montar(); if (aceso.pes.size) { acender(fixo); girarPara(aceso.pes); } }
+        C = alvoDe(ultimoQuadro); desenha();
+      },
     };
   };
 
@@ -743,6 +750,14 @@
       lt.girarPara(A.Linha.caminho(alvo).pes);
       lt.enquadrar("aceso");
     } else lt.enquadrar("tudo");
+    // impressão: o mapa toma o tamanho do papel e enquadra o caminho de novo
+    const imprime = (sim) => {
+      if (!document.body.contains(casa)) { removeEventListener("beforeprint", antes); removeEventListener("afterprint", depois); mq.removeEventListener("change", troca); return; }
+      document.documentElement.classList.toggle("imprimindo", sim);
+      lt.agora();
+    };
+    const antes = () => imprime(true), depois = () => imprime(false), mq = matchMedia("print"), troca = (e) => imprime(e.matches);
+    addEventListener("beforeprint", antes); addEventListener("afterprint", depois); mq.addEventListener("change", troca);
     let tudo = false;
     raiz.querySelector(".caminho").addEventListener("click", (e) => {
       const z = e.target.closest("[data-mz]");

@@ -323,6 +323,7 @@
           ${p.epoca ? `<section class="epoca texto"><h2>Como era a época</h2>${p.epoca}</section>` : ""}
           <section><h2>Fotos</h2>${fotos.length ? galeria(fotos) : `<div class="vaga-foto">${A.retrato(id)}<p>Ainda não há foto de ${esc(p.n)}. Fotos podem ser enviadas ao Davi, de preferência com o ano e o lugar.</p></div>`}</section>
           ${p.f.length ? `<section><h2>Fontes</h2><ol class="fontes-lista">${p.f.map((i) => `<li>${D.fontes[i]}</li>`).join("")}</ol></section>` : ""}
+          <p class="so-impressao">Página da árvore da família Gaborim Fernandes Pereira: ${esc(A.linkPessoa(id))}. Dados atualizados em ${esc(D.gerado.split("-").reverse().join("/"))}.</p>
         </div>
       </div>
     </article>`;
