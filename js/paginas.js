@@ -179,6 +179,12 @@
       else if (st.modo === "leque") { if (mover) st.centro = id; desenha(); }
       else if (st.modo === "tempo" && st.lt) st.lt.acender(A.Linha.naLinha(id) ? id : null);
       mostraPainel(id); url();
+      if (st.modo === "tempo" && st.lt) {
+        // no celular o painel sobe por cima da metade de baixo: a bolinha vai para a parte livre
+        const r = palco.getBoundingClientRect(), pr = painel.getBoundingClientRect();
+        const livre = largura() <= 860 && !painel.hidden ? Math.max(120, pr.top - r.top) : r.height;
+        st.lt.mostrar(id, livre);
+      }
     }
     function desenha() {
       const dir = main.querySelector(".barra-arvore .direita");

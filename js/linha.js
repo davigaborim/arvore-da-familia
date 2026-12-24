@@ -410,7 +410,7 @@
       } else {
         const k = modo === "h" ? C.kx : C.ky, p = passoAnos(EA * k);
         const ext = (modo === "h" ? (L.u1 - L.u0) * EU * C.ky : (L.u1 - L.u0) * EU * C.kx);
-        for (let y = Math.ceil(L.t0 / p) * p; y <= L.t1 + p; y += p) {
+        for (let y = Math.ceil(L.t0 / p) * p; y <= L.t1 + p / 2; y += p) {
           const q = (y - L.t0) * EA * k;
           linhas.push(modo === "h" ? `<path class="ano-linha${y % 100 === 0 ? " seculo" : ""}" d="M${f1(q)} -40V${f1(ext + 40)}" data-ano="${y}"/>`
             : `<path class="ano-linha${y % 100 === 0 ? " seculo" : ""}" d="M-40 ${f1(q)}H${f1(ext + 40)}" data-ano="${y}"/>`);
@@ -654,6 +654,19 @@
       el,
       get modo() { return modo; },
       acender, destacarLinha, zoom, enquadrar,
+      /* leva a bolinha para a parte da tela que fica livre (no celular o painel cobre a metade de baixo) */
+      mostrar: (id, livreAte = H) => {
+        const w = mundo.get(id);
+        if (!w || !W) return;
+        const x = w[0] * C.kx + C.x, y = w[1] * C.ky + C.y;
+        const alvoY = Math.min(livreAte * 0.45, livreAte - 40);
+        if (y > livreAte - 30 || y < 20 || x < 20 || x > W - 20) {
+          const de = { ...C }, dx = W / 2 - x, dy = alvoY - y, t0 = performance.now();
+          if (calmo()) { C.x += dx; C.y += dy; move(); return; }
+          const passo = (t) => { const u = Math.min(1, (t - t0) / 320), v = 1 - (1 - u) ** 3; C.x = de.x + dx * v; C.y = de.y + dy * v; move(); if (u < 1) requestAnimationFrame(passo); };
+          requestAnimationFrame(passo);
+        }
+      },
       girarPara: (ids) => { if (modo !== "r") return; girarPara(ids); enquadrar(ultimoQuadro); },
       redesenhar: () => { montar(); enquadrar(ultimoQuadro); },
     };
