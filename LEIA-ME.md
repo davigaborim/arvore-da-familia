@@ -16,8 +16,38 @@ python ferramentas/gerar_dados.py
 python -m http.server 8812
 ```
 
+Para gerar de uma cópia da pasta da árvore (sem mexer no vault do disco),
+`--vault` aponta para qualquer pasta que tenha `Areas/Family-Tree-Davi/`
+dentro, por exemplo a exportada com `git archive origin/main Areas/Family-Tree-Davi`.
+
 e abrir `http://localhost:8812/`. Também dá para abrir o `index.html` direto
 (duplo clique): tudo funciona menos o mapa, que precisa de internet.
+
+## Linha do tempo, mapa do caminho e chance (`js/linha.js`)
+
+- **Linha do tempo** (`#/arvore/tempo/<id>`): cada pessoa é uma bolinha no
+  ano de nascimento, ligada aos pais. Ano estimado tem marca própria. Dá para
+  arrastar, aproximar (roda do mouse, dois dedos ou as teclas + e −), tocar
+  numa bolinha para abrir o painel e usar pelo teclado.
+- **Mapa no perfil**: toda página de pessoa mostra a árvore inteira apagada
+  com o caminho até Davi aceso. Quem chega por mais de uma linha (pedigree
+  collapse, como Fernão Dias Paes, o Velho) acende todas. Parente de hoje
+  acende a ligação pelos antepassados em comum; quem não é parente de sangue
+  acende o caminho do parente mais próximo que é.
+- **Chance de ser antepassado**: cada elo vale 98% (confirmado por registro),
+  75% (provável, e também "contado pela família") ou 45% (hipótese). Numa
+  linha só, multiplica. Com várias linhas,
+  `a(pai) = 1 − Π (1 − q(filho→pai) · a(filho))`, com `a(Davi) = 1`.
+- A forma do desenho muda com `data-direcao` no `<html>`: `a` anos na
+  horizontal (vertical em tela estreita), `b` anos na vertical, `c` anel.
+  Sem `data-direcao`, vertical.
+
+## Prévias dos três visuais (`previa/a`, `previa/b`, `previa/c`)
+
+Cada prévia é o mesmo site com outra casca: `previa/<x>/index.html` carrega
+`../../css/site.css`, o `estilo.css` da pasta e os mesmos JS da raiz
+(`window.BASE = "../../"` acerta o caminho das fotos e de `p/`). Para abrir:
+`python -m http.server 8812` na raiz e `http://localhost:8812/previa/a/`.
 
 ## De onde vêm os dados
 
@@ -68,7 +98,10 @@ Nada disso se edita à mão: muda a ficha e roda o gerador.
 4. Rode `python ferramentas/gerar_dados.py`. Ele avisa se algum link aponta
    para ficha que não existe, se apareceu uma pasta de ramo sem nome em
    `ramos.json` e se tirou algum dado proibido (abaixo).
-5. Lugar de nascimento novo: `python ferramentas/gerar_dados.py --geocodificar`
+5. Renomeou uma ficha? Ponha `"id-antigo": "id-novo"` em
+   `ferramentas/apelidos.json` para o link antigo continuar abrindo. O
+   gerador avisa quando um `p/<id>.html` some sem apelido.
+6. Lugar de nascimento novo: `python ferramentas/gerar_dados.py --geocodificar`
    busca a coordenada no OpenStreetMap (só o nome do lugar é enviado) e guarda
    em `ferramentas/lugares.json`. Se o ponto cair errado, troque ali o
    `[lat, lon]`; `null` deixa o lugar só na lista.
@@ -104,10 +137,13 @@ Precisa do Pillow com AVIF (`python -m pip install -U pillow`, versão 11.2+).
 - Tudo aberto, inclusive vivos com data, por decisão do Davi.
 - Fora dos buscadores: `<meta name="robots" content="noindex">` em todas as
   páginas e `robots.txt` com `Disallow: /`. Quem tem o link abre.
-- O gerador **tira** CPF, RG, passaporte, e-mail, telefone, CEP e endereço com
-  número de qualquer texto que vai para o site e avisa no terminal. A peneira
-  é por padrão de texto: um dado escrito de um jeito estranho pode passar.
-  Antes de publicar, leia os avisos.
+- O gerador **tira** CPF (com ou sem pontuação), RG, CNH, título de eleitor,
+  NIS/PIS, passaporte, e-mail, telefone (com ou sem parênteses, do Brasil ou
+  de fora), CEP e endereço com número de qualquer texto que vai para o site e
+  avisa no terminal. No fim, varre os arquivos escritos inteiros e **para com
+  erro** se sobrar algum desses dados. A peneira é por padrão de texto: um
+  dado escrito de um jeito estranho pode passar. Antes de publicar, leia os
+  avisos.
 - Ficaram de fora de propósito: `Arquivo-de-Documentos-da-Familia.md` e
   `Como-Pedir-Certidoes.md` (números de assento e de livro, úteis para pedir
   certidão, não para o site).
@@ -122,17 +158,19 @@ index.html            casca: topo, menu, rodapé; o resto é montado pelo JS
 404.html              página de erro do GitHub Pages
 robots.txt, .nojekyll
 css/site.css          todo o visual (claro e escuro)
-js/comum.js           dados, datas, retrato oval, busca, menu, tema, compartilhar
+js/comum.js           dados, datas, retrato oval, busca (com outras grafias), menu, tema, compartilhar
+js/linha.js           linha do tempo, mapa do caminho no perfil, chance de ser antepassado
 js/arvore.js          desenhos: antepassados em caixas, família em volta, leque
 js/paginas.js         rotas (#/...) e páginas
 dados/arvore.js       GERADO
 p/*.html              GERADO
 fotos/                imagens otimizadas + fotos.json
 img/                  favicon e imagem de prévia (og.jpg)
-ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json
+ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json, apelidos.json
+previa/a, b, c        prévias dos três visuais (casca + estilo.css)
 ```
 
-Endereços do site: `#/`, `#/arvore/caixas/<id>`, `#/arvore/familia/<id>`,
+Endereços do site: `#/`, `#/arvore/tempo/<id>`, `#/arvore/caixas/<id>`, `#/arvore/familia/<id>`,
 `#/arvore/leque/<id>`, `#/pessoa/<id>`, `#/pessoas`, `#/ramos`,
 `#/ramo/<ramo>`, `#/historia`, `#/historia/chegada`, `#/historia/vidas`,
 `#/historia/nomes`, `#/lugares`, `#/fotos`, `#/fontes`, `#/falta`. Links
