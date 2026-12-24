@@ -36,11 +36,16 @@ PASTA_ARVORE = Path("Areas") / "Family-Tree-Davi"
 # --------------------------------------------------------------------------
 # Privacidade: nada disto pode ir para o site.
 # --------------------------------------------------------------------------
+NUM = r"(?:n[º°o.]*\s*)?"  # "nº 123", "no. 123"
 PROIBIDO = [
-    ("CPF", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\bCPF\b[^.;\n]*", re.I)),
-    ("RG", re.compile(r"\bRG\b\s*(n[º°o.]*\s*)?[\d.\-xX]{5,}", re.I)),
+    ("CPF", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\bCPF\b\s*:?\s*" + NUM + r"\d[\d.\-/ ]*\d", re.I)),
+    ("RG", re.compile(r"\bRG\b\s*" + NUM + r"[\d.\-xX]{5,}|\b\d{1,2}\.\d{3}\.\d{3}-[\dxX]\b", re.I)),
+    ("CNH", re.compile(r"\b(CNH|carteira (nacional )?de (habilita[cç][aã]o|motorista))\b\s*:?\s*" + NUM + r"\d[\d .\-]{7,}", re.I)),
+    ("título de eleitor", re.compile(r"\bt[ií]tulo (de )?eleitor(al)?\b\s*:?\s*" + NUM + r"\d[\d .\-]{7,}", re.I)),
+    ("NIS/PIS", re.compile(r"\b(PIS|PASEP|NIS|NIT)\b(/\w+)?\s*:?\s*" + NUM + r"\d[\d .\-]{7,}|\b\d{3}\.\d{5}\.\d{2}-\d\b", re.I)),
     ("e-mail", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")),
-    ("telefone", re.compile(r"\(\d{2}\)\s?9?\d{4}-?\d{4}|\b9\d{4}-\d{4}\b|\+\d{2}\s?\(?\d{2}\)?\s?\d{4,5}-?\d{4}")),
+    ("telefone", re.compile(r"\(\d{2}\)\s?9?\d{4}[\s-]?\d{4}|\b9\d{4}-\d{4}\b|\+\d{2}\s?\(?\d{2}\)?\s?\d{4,5}[\s-]?\d{4}"
+                             r"|\+\d{2,3}(?:[\s.-]?\d){8,12}\b")),
     ("CEP", re.compile(r"\b\d{5}-\d{3}\b")),
     ("endereço com número", re.compile(
         r"\b(rua|avenida|av\.|alameda|travessa|praça|estrada|rodovia)\s+[^,.;\n]{2,60},?\s*(n[º°o.]*\s*)?\d{1,5}\b", re.I)),
@@ -48,12 +53,50 @@ PROIBIDO = [
 ]
 AVISOS: list[str] = []
 
+# Padrões que precisam de conferência além do regex (para não pegar ano nem
+# número de assento): CPF sem pontuação, só se os dígitos verificadores
+# baterem, e telefone sem parênteses ("67 3345-6789", "67 99999 9999").
+RX_CPF_CRU = re.compile(r"(?<![\w/=.#-])\d{11}(?![\w/-])")
+RX_FONE_CRU = re.compile(r"(?<![\w/=.#-])([1-9]\d)[\s.-]?((?:9\s?[6-9]\d{3})|[2-5]\d{3})[\s.-]?(\d{4})(?![\w/-])")
+
+
+def cpf_valido(d: str) -> bool:
+    if len(set(d)) == 1:
+        return False
+    for n in (9, 10):
+        soma = sum(int(d[i]) * (n + 1 - i) for i in range(n))
+        if (soma * 10 % 11) % 10 != int(d[n]):
+            return False
+    return True
+
+
+def _parece_ano(v: str) -> bool:
+    return v.isdigit() and 1500 <= int(v) <= 2099
+
+
+def achados(texto: str) -> list[tuple[str, str]]:
+    """Todos os dados proibidos de um texto: [(tipo, trecho)], o trecho mais longo primeiro."""
+    out = [(nome, m.group(0)) for nome, rx in PROIBIDO for m in rx.finditer(texto)]
+    out += [("CPF", m.group(0)) for m in RX_CPF_CRU.finditer(texto) if cpf_valido(m.group(0))]
+    for m in RX_FONE_CRU.finditer(texto):
+        b, c = m.group(2).replace(" ", ""), m.group(3)
+        if _parece_ano(b) and _parece_ano(c):  # "12 1890-1895" é período, não telefone
+            continue
+        out.append(("telefone", m.group(0)))
+    vistos, unicos = set(), []
+    for nome, t in sorted(out, key=lambda x: -len(x[1])):
+        if not any(t in v for v in vistos):
+            vistos.add(t)
+            unicos.append((nome, t))
+    return unicos
+
 
 def limpar_privado(texto: str, onde: str) -> str:
-    for nome, rx in PROIBIDO:
-        if rx.search(texto):
-            AVISOS.append(f"{onde}: tirei {nome} -> {rx.search(texto).group(0)!r}")
-            texto = rx.sub("[retirado]", texto)
+    if not texto:
+        return texto
+    for nome, trecho in achados(texto):
+        AVISOS.append(f"{onde}: tirei {nome} -> {trecho!r}")
+        texto = texto.replace(trecho, "[retirado]")
     return texto
 
 
@@ -398,7 +441,7 @@ def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
                 for l in ls:
                     p["conjuges"].append({"id": l[0], "rotulo": rot})
                 if not ls and val and "não" not in val.lower():
-                    p["conjuges"].append({"nome": val, "rotulo": rot})
+                    p["conjuges"].append({"nome": limpar_privado(val, f"cônjuge de {pid}"), "rotulo": rot})
             elif r in ("filhos na arvore", "filhos"):
                 p["filhos"] += [l[0] for l in ls]
             elif r == "irmaos":
@@ -412,7 +455,7 @@ def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
             if rot.startswith("Elo com") and m:
                 p["elos"][m.group(1)] = nivel(val)
             elif rot.startswith("Caminho"):
-                p["caminho_md"] = val
+                p["caminho_md"] = limpar_privado(val, f"caminho de {pid}")
         pessoas[pid] = p
     return pessoas
 
@@ -613,13 +656,17 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         for rot, val in itens(txt):
             if rot.startswith("Quem veio"):
                 quem = [l[0] for l in links(val) if l[0] in ids]
-        chegadas.append({"familias": m.group(1), "quando": f"{m.group(2)} {m.group(3)}", "anos": anos,
+        chegadas.append({"familias": limpar_privado(m.group(1), "chegada"), "quando": f"{m.group(2)} {m.group(3)}", "anos": anos,
                          "pessoas": quem, "ancora": slug(nome_s)})
 
     # fotos
     fotos_arq = RAIZ / "fotos" / "fotos.json"
     fotos = json.loads(ler(fotos_arq)) if fotos_arq.exists() else []
     fotos = [f for f in fotos if all(pid in ids for pid in f.get("pessoas", []))]
+    for f in fotos:
+        for k in ("legenda", "credito"):
+            if f.get(k):
+                f[k] = limpar_privado(str(f[k]), f"foto {f.get('arquivo', '?')} ({k})")
 
     # saída por pessoa
     saida = {}
@@ -638,7 +685,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
             o["g"] = p["geracao"]
         o["c"] = p["certeza"] or "hipotese"
         if p["certeza_txt"] and nivel(p["certeza_txt"]) in ("familia",):
-            o["ct"] = p["certeza_txt"]
+            o["ct"] = limpar_privado(p["certeza_txt"], p["id"])
         for k in ("pai", "mae"):
             if p[k]:
                 o[k] = p[k]["id"]
@@ -658,7 +705,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         if p.get("caminho_md"):
             o["cam"] = md.inline(p["caminho_md"])
         if p["id"] in titulos:
-            o["tt"] = titulos[p["id"]]
+            o["tt"] = limpar_privado(titulos[p["id"]], f"título da história de {p['id']}")
         if p["id"] in numeros:
             o["a"] = sorted(numeros[p["id"]])
         o["r"] = slug(ramos_cfg.get(p["ramo"], {}).get("nome", p["ramo"])) if p["ramo"] else ""
@@ -766,10 +813,6 @@ def main():
     cfg = json.loads(ler(FERR / "config.json"))
     dados = montar(a.vault.resolve(), a.geocodificar)
     txt = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
-    # segunda peneira, no arquivo inteiro
-    for nome, rx in PROIBIDO:
-        for m in rx.finditer(txt):
-            AVISOS.append(f"ATENÇÃO, ainda no arquivo final: {nome} -> {m.group(0)!r}")
     (RAIZ / "dados").mkdir(exist_ok=True)
     (RAIZ / "dados" / "arvore.js").write_text(
         "// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
@@ -787,6 +830,19 @@ def main():
     h2 = re.sub(r'src="dados/arvore\.js(\?v=[^"]*)?"', f'src="dados/arvore.js?v={versao}"', h2)
     if h2 != h:
         idx.write_text(h2, encoding="utf-8")
+    # última peneira: os arquivos já escritos, inteiros. Pega também campo novo
+    # que um dia entre no gerador sem passar por limpar_privado.
+    vazou = []
+    for arq in [RAIZ / "dados" / "arvore.js", RAIZ / "index.html", *sorted((RAIZ / "p").glob("*.html"))]:
+        conteudo = arq.read_text(encoding="utf-8")
+        for linha_n, linha in enumerate(conteudo.splitlines(), 1):
+            for nome, trecho in achados(linha):
+                vazou.append(f"{arq.relative_to(RAIZ)}:{linha_n}: {nome} -> {trecho!r}")
+    if vazou:
+        for v in vazou[:40]:
+            print("DADO PROIBIDO:", v)
+        sys.exit(f"Parei: {len(vazou)} dado(s) proibido(s) nos arquivos gerados. Corrija a ficha ou a peneira antes de publicar.")
+
     s = dados["stats"]
     sem_geo = sorted(g["nome"] for g in dados["lugares"] if not g["geo"])
     print(f"Pronto: {len(dados['pessoas'])} pessoas ({s['antepassados']} antepassados, {s['parentes']} parentes), "
