@@ -49,7 +49,12 @@
     }
     return cap(par);
   };
-  const nomeCurto = (id) => (P[id] ? P[id].n.split(" ")[0] : "");
+  /* nomes com aposto ("Fernão Dias Paes, o Velho", "André, filho de Marcos"):
+     no meio da frase o aposto fecha com vírgula; o primeiro nome vem sem ele */
+  A.aposto = (n) => (/,\s/.test(n) ? n + "," : n);
+  A.semAposto = (n) => String(n).replace(/,.*$/, "");
+  A.primeiroNome = (n) => A.semAposto(n).split(" ")[0];
+  const nomeCurto = (id) => (P[id] ? A.primeiroNome(P[id].n) : "");
   A.nomeCurto = nomeCurto;
 
   /* qual dos quatro avós leva a esta pessoa */

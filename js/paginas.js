@@ -321,7 +321,7 @@
         <aside class="fc-f"><section class="familia-bloco" aria-label="Família">${fam || `<p class="texto-solto">Nenhum parente registrado na árvore.</p>`}</section></aside>
         <div class="fc-b">
           ${p.epoca ? `<section class="epoca texto"><h2>Como era a época</h2>${p.epoca}</section>` : ""}
-          <section><h2>Fotos</h2>${fotos.length ? galeria(fotos) : `<div class="vaga-foto">${A.retrato(id)}<p>Ainda não há foto de ${esc(p.n.split(",")[0])}. Fotos podem ser enviadas ao Davi, de preferência com o ano e o lugar.</p></div>`}</section>
+          <section><h2>Fotos</h2>${fotos.length ? galeria(fotos) : `<div class="vaga-foto">${A.retrato(id)}<p>Ainda não há foto de ${esc(p.n)}. Fotos podem ser enviadas ao Davi, de preferência com o ano e o lugar.</p></div>`}</section>
           ${p.f.length ? `<section><h2>Fontes</h2><ol class="fontes-lista">${p.f.map((i) => `<li>${D.fontes[i]}</li>`).join("")}</ol></section>` : ""}
         </div>
       </div>

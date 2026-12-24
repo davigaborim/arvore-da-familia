@@ -201,9 +201,9 @@
   };
   const EA = 2.6, EU = 15, ER = 1.25; // px por ano, px por lugar, px por ano no anel
   const calmo = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const nomeSemSufixo = (n) => n.replace(/,.*$/, "");
+  const nomeSemSufixo = (n) => n.replace(/,(?!\s*(o|a) [A-ZÀ-Ú]).*$/, "");
   const nomeCurtoDe = (n) => {
-    const ps = nomeSemSufixo(n).split(/\s+/).filter((w) => !/^(de|da|do|dos|das|e)$/i.test(w));
+    const ps = A.semAposto(n).split(/\s+/).filter((w) => !/^(de|da|do|dos|das|e)$/i.test(w));
     return ps.length > 1 ? ps[0] + " " + ps[ps.length - 1] : ps[0] || n;
   };
   const faixaChance = (v) => (v == null ? "" : v >= 0.5 ? "6" : v >= 0.2 ? "5" : v >= 0.1 ? "4" : v >= 0.05 ? "3" : v >= 0.02 ? "2" : v >= 0.01 ? "1" : "0");
@@ -279,7 +279,7 @@
       gB.innerHTML = ordem.map((id) => `<circle class="${cls(id)}" data-id="${esc(id)}"/>`).join("");
       // no perfil só os nomes acesos aparecem: os outros nem são criados
       const comNome = op.rotulos === "acesos" ? ordem.filter((id) => id === D.raiz || aceso.pes.has(id)) : ordem;
-      gN.innerHTML = comNome.map((id) => `<text class="nome${id === D.raiz ? " n-raiz" : ""}" data-id="${esc(id)}">${esc(nomeCurtoDe(P[id].n))}</text>`).join("");
+      gN.innerHTML = comNome.map((id) => `<text class="nome${id === D.raiz ? " n-raiz" : ""}" data-id="${esc(id)}">${esc(id === D.raiz ? A.nomeCurto(id) : nomeCurtoDe(P[id].n))}</text>`).join("");
       gM.innerHTML = usaManchas ? ordem.map((id) => `<circle class="mancha l-${A.linha(id) || "hoje"}"/>`).join("") : "";
       const comEst = ordem.filter((id) => L.nos.get(id).est);
       gG.innerHTML = usaBigodes ? comEst.map((id) => `<path class="bigode l-${A.linha(id) || "hoje"}" data-id="${esc(id)}"/>`).join("") : "";
@@ -709,17 +709,17 @@
         <p class="chance"><span>${esc(A.chanceTxt(id))}</span><b>${A.pct(v)}</b></p>
         <p class="chance-explica">A chance é calculada pela multiplicação da certeza de cada ligação do caminho: 98% para registro lido, 75% para indício forte e 45% para ligação que consta apenas de árvore da internet.</p>`;
       if (ls.length > 1) {
-        txt += `<p class="chance-explica">Há ${NUM[ls.length] || ls.length} linhas de ${esc(p.n)} até ${esc(raizNome)}. Como basta que uma delas esteja correta, a chance total é maior que a de cada linha isoladamente.</p>
+        txt += `<p class="chance-explica">Há ${NUM[ls.length] || ls.length} linhas de ${esc(A.aposto(p.n))} até ${esc(raizNome)}. Como basta que uma delas esteja correta, a chance total é maior que a de cada linha isoladamente.</p>
           <ul class="chance-linhas">${ls.map((ln, i) => `<li><button type="button" data-linha="${i}" aria-pressed="false"><span class="num-linha">${i + 1}</span><span>Linha ${i + 1}${marcos[i] ? `, por ${esc(P[marcos[i]].n)}` : ""}</span><b>${A.pct(ln.v)}</b></button></li>`).join("")}</ul>`;
         trilhas = ls.map((ln, i) => trilha(ln.ids, `Linha ${i + 1}:`)).join("");
       } else if (ls.length === 1) trilhas = trilha(ls[0].ids, `Até ${raizNome}:`);
     } else if (nl) {
       txt = `<h2 id="caminho-t">Parentesco com ${esc(raizNome)}</h2>
-        <p class="chance-explica">O mapa mostra a ligação de ${esc(p.n.split(" ")[0])} com ${esc(raizNome)} pelos antepassados em comum. Como parente de hoje, ${esc(p.n.split(" ")[0])} não entra no cálculo da chance, que se aplica apenas aos antepassados.</p>`;
+        <p class="chance-explica">O mapa mostra a ligação de ${esc(A.primeiroNome(p.n))} com ${esc(raizNome)} pelos antepassados em comum. Como parente de hoje, ${esc(A.primeiroNome(p.n))} não entra no cálculo da chance, que se aplica apenas aos antepassados.</p>`;
     } else {
       const rel = A.Linha.parenteNaLinha(id);
       txt = `<h2 id="caminho-t">Parentesco com ${esc(raizNome)}</h2>
-        <p class="chance-explica">${esc(p.n)} não é parente de sangue de ${esc(raizNome)} e por isso não aparece na linha do tempo.${rel ? ` O mapa mostra o caminho de <a href="#/pessoa/${encodeURIComponent(rel)}">${esc(P[rel].n)}</a>.` : ""}</p>`;
+        <p class="chance-explica">${esc(A.aposto(p.n))} não é parente de sangue de ${esc(raizNome)} e por isso não aparece na linha do tempo.${rel ? ` O mapa mostra o caminho de <a href="#/pessoa/${encodeURIComponent(rel)}">${esc(P[rel].n)}</a>.` : ""}</p>`;
     }
     return `<section class="caminho" aria-labelledby="caminho-t">
       <div class="caminho-txt">${txt}</div>

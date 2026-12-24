@@ -349,7 +349,7 @@
       }
     }
     const pc = P[centro];
-    const nomeC = pc.n.split(" ")[0];
+    const nomeC = A.primeiroNome(pc.n);
     const centroSel = opts.sel === centro ? " sel" : "";
     caminhos.push(`<circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="${cor("--capa")}" class="s${centroSel}" data-id="${esc(centro)}" tabindex="0" role="button" aria-label="${esc(pc.n)}" style="cursor:pointer"><title>${esc(pc.n)}</title></circle>`);
     textos.push(`<text class="centro-nome" x="${cx}" y="${cy - 6}" fill="${cor("--capa-tinta")}" font-size="${nomeC.length > 8 ? 15 : 19}">${esc(nomeC)}</text>`);
