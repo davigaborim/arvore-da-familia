@@ -215,3 +215,5 @@ main { padding-top: 7px; }
 .rodape b { font: 400 1.6rem/1.1 var(--f-titulo); }
 .rodape nav a { font: 400 1.05rem var(--f-sc); }
 @media (max-width: 420px) { .seg button { font-size: .9rem; padding: 4px 7px; letter-spacing: 0; } }
+/* a rosa dos ventos é só enfeite: some na tela estreita, onde ocuparia o lugar das bolinhas */
+@media (max-width: 600px) { .caminho-mapa::before, .palco-tempo::before { display: none; } }

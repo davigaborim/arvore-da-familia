@@ -227,3 +227,4 @@ h3 { font-size: 1.1rem; }
 .lt-svg.tem-aceso .bigode { opacity: .1; }
 .lt .anel-ano { text-anchor: end; }
 @media (max-width: 420px) { .seg button { font-size: .84rem; padding: 4px 8px; } }
+.chave .bigode { opacity: .8; }

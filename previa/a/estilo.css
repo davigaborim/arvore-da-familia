@@ -198,7 +198,7 @@ h1 { font-size: clamp(2rem, 4.6vw, 3.3rem); line-height: 1.08; }
 .bola.c-raiz { fill: var(--tinta); stroke: var(--papel); }
 .lt-dica { border-radius: 10px; box-shadow: 0 6px 20px -10px #0005; }
 .lt-dica b { font-family: var(--f-titulo); }
-.chave .chave-bola .bola.est { stroke-dasharray: 2 1.6; }
+.chave .bigode { opacity: .7; stroke-width: 1.4; }
 
 /* ---------- rodapé ---------- */
 .rodape { background: var(--papel); color: var(--tinta); border-top: 3px double var(--tinta); }

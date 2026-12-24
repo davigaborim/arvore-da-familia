@@ -633,7 +633,7 @@
     const base = porChance
       ? A.Linha.FAIXAS.map(([k, t]) => `<span>${b("c-confirmado l-hoje ch-" + k + " por-chance")}${t}</span>`).join("")
       : `<span>${b("c-confirmado l-hoje")}confirmado por registro</span><span>${b("c-provavel l-hoje")}provável</span><span>${b("c-hipotese l-hoje")}hipótese</span>`;
-    const est = `<svg viewBox="0 0 16 16" aria-hidden="true" class="lt-svg chave-bola"><g class="lt-bigodes"><path class="bigode" d="M8 0.5V15.5"/></g><circle cx="8" cy="8" r="5.2" class="bola c-confirmado l-hoje est"/></svg>`;
+    const est = `<svg viewBox="0 0 16 16" aria-hidden="true" class="lt-svg chave-bola"><g class="lt-bigodes"><path class="bigode" d="M0.5 8H15.5"/></g><circle cx="8" cy="8" r="5.2" class="bola c-confirmado l-hoje est"/></svg>`;
     return base + `<span>${est}ano estimado</span>`;
   };
   A.Linha.chaveRamos = () => ["pai-pai", "pai-mae", "mae-pai", "mae-mae"].map((l) => {
@@ -662,15 +662,15 @@
       const v = A.chance(id);
       txt = `<h2 id="caminho-t">Caminho até ${esc(raizNome)}</h2>
         <p class="chance"><span>${esc(A.chanceTxt(id))}</span><b>${A.pct(v)}</b></p>
-        <p class="chance-explica">A chance é o produto da certeza de cada ligação do caminho: 98% para registro lido, 75% para indício forte e 45% para ligação que consta apenas de árvore da internet.</p>`;
+        <p class="chance-explica">A chance é calculada pela multiplicação da certeza de cada ligação do caminho: 98% para registro lido, 75% para indício forte e 45% para ligação que consta apenas de árvore da internet.</p>`;
       if (ls.length > 1) {
-        txt += `<p class="chance-explica">Há ${NUM[ls.length] || ls.length} linhas de ${esc(p.n)} até ${esc(raizNome)}. Basta uma delas estar certa, por isso a chance total é maior que a de cada linha.</p>
+        txt += `<p class="chance-explica">Há ${NUM[ls.length] || ls.length} linhas de ${esc(p.n)} até ${esc(raizNome)}. Como basta que uma delas esteja correta, a chance total é maior que a de cada linha isoladamente.</p>
           <ul class="chance-linhas">${ls.map((ln, i) => `<li><button type="button" data-linha="${i}" aria-pressed="false"><span class="num-linha">${i + 1}</span><span>Linha ${i + 1}${marcos[i] ? `, por ${esc(P[marcos[i]].n)}` : ""}</span><b>${A.pct(ln.v)}</b></button></li>`).join("")}</ul>`;
         trilhas = ls.map((ln, i) => trilha(ln.ids, `Linha ${i + 1}:`)).join("");
       } else if (ls.length === 1) trilhas = trilha(ls[0].ids, `Até ${raizNome}:`);
     } else if (nl) {
       txt = `<h2 id="caminho-t">Parentesco com ${esc(raizNome)}</h2>
-        <p class="chance-explica">O mapa mostra a ligação de ${esc(p.n.split(" ")[0])} com ${esc(raizNome)} pelos antepassados em comum. A chance de ser antepassado é calculada apenas para os antepassados.</p>`;
+        <p class="chance-explica">O mapa mostra a ligação de ${esc(p.n.split(" ")[0])} com ${esc(raizNome)} pelos antepassados em comum. Como parente de hoje, ${esc(p.n.split(" ")[0])} não entra no cálculo da chance, que se aplica apenas aos antepassados.</p>`;
     } else {
       const rel = A.Linha.parenteNaLinha(id);
       txt = `<h2 id="caminho-t">Parentesco com ${esc(raizNome)}</h2>
