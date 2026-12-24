@@ -348,6 +348,7 @@
       <ul class="lista-pessoas" id="lista"></ul>
     </div></section>`;
     const lista = document.getElementById("lista");
+    let pintura = 0;
     const pinta = () => {
       const q = A.semAcento(filtro.q).trim();
       let ids = Object.keys(P).filter((id) => {
@@ -376,10 +377,15 @@
         if (gr !== atual) { atual = gr; html.push(`<li class="grupo-letra" aria-hidden="true">${esc(gr)}</li>`); }
         html.push(`<li>${A.pessoaLinha(id, A.certChip(P[id].c))}</li>`);
       });
-      lista.innerHTML = html.join("");
+      // as primeiras linhas aparecem já; o resto entra nos quadros seguintes
+      const vez = ++pintura;
+      lista.innerHTML = html.slice(0, 140).join("");
+      const resto = (i) => { if (vez !== pintura || i >= html.length || !document.body.contains(lista)) return; lista.insertAdjacentHTML("beforeend", html.slice(i, i + 160).join("")); requestAnimationFrame(() => resto(i + 160)); };
+      requestAnimationFrame(() => resto(140));
       document.getElementById("contagem").textContent = ids.length === total ? `${total} pessoas` : `${ids.length} de ${total} pessoas`;
     };
-    document.getElementById("filtro-nome").addEventListener("input", (e) => { filtro.q = e.target.value; pinta(); });
+    let espera = 0;
+    document.getElementById("filtro-nome").addEventListener("input", (e) => { filtro.q = e.target.value; clearTimeout(espera); espera = setTimeout(pinta, 110); });
     document.getElementById("filtro-ramo").addEventListener("change", (e) => { filtro.ramo = e.target.value; pinta(); });
     document.getElementById("filtro-ordem").addEventListener("change", (e) => { filtro.ordem = e.target.value; pinta(); });
     main.querySelector(".chips").addEventListener("click", (e) => {

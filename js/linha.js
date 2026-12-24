@@ -277,7 +277,9 @@
       fios = [...gF.children].map((e, i) => ({ e, f: L.fios[i] }));
       const ordem = [...L.nos.keys()].sort((a, b) => (a === D.raiz) - (b === D.raiz));
       gB.innerHTML = ordem.map((id) => `<circle class="${cls(id)}" data-id="${esc(id)}"/>`).join("");
-      gN.innerHTML = ordem.map((id) => `<text class="nome${id === D.raiz ? " n-raiz" : ""}" data-id="${esc(id)}">${esc(nomeCurtoDe(P[id].n))}</text>`).join("");
+      // no perfil só os nomes acesos aparecem: os outros nem são criados
+      const comNome = op.rotulos === "acesos" ? ordem.filter((id) => id === D.raiz || aceso.pes.has(id)) : ordem;
+      gN.innerHTML = comNome.map((id) => `<text class="nome${id === D.raiz ? " n-raiz" : ""}" data-id="${esc(id)}">${esc(nomeCurtoDe(P[id].n))}</text>`).join("");
       gM.innerHTML = usaManchas ? ordem.map((id) => `<circle class="mancha l-${A.linha(id) || "hoje"}"/>`).join("") : "";
       const comEst = ordem.filter((id) => L.nos.get(id).est);
       gG.innerHTML = usaBigodes ? comEst.map((id) => `<path class="bigode l-${A.linha(id) || "hoje"}" data-id="${esc(id)}"/>`).join("") : "";
@@ -470,7 +472,7 @@
       if (!W) return;
       const alvo = alvoDe(qual);
       cancelAnimationFrame(anim);
-      if (!anima || calmo()) { C = alvo; desenha(); return; }
+      if (!anima || calmo()) { C = alvo; agenda(); return; }
       const de = { ...C }, t0 = performance.now();
       const passo = (t) => {
         const u = Math.min(1, (t - t0) / 380), v = 1 - (1 - u) ** 3;
@@ -491,7 +493,15 @@
     }
 
     /* acender */
+    function garanteNome(id) {
+      if (nomes.has(id) || !L.nos.has(id)) return;
+      const t = document.createElementNS(NS, "text");
+      t.setAttribute("class", "nome"); t.dataset.id = id; t.textContent = nomeCurtoDe(P[id].n);
+      gN.appendChild(t); nomes.set(id, t);
+    }
     function pintaAceso() {
+      aceso.pes.forEach(garanteNome);
+      if (sel) garanteNome(sel);
       svg.classList.toggle("tem-aceso", aceso.pes.size > 0);
       bolas.forEach((e, id) => { e.classList.toggle("on", aceso.pes.has(id)); e.classList.toggle("sel", id === sel); });
       nomes.forEach((e, id) => e.classList.toggle("on", aceso.pes.has(id) || id === sel));
@@ -514,7 +524,7 @@
         if (novo !== raizU) { raizU = novo; geometria(); }
       }
       pintaAceso();
-      if (W) desenha();
+      if (W) agenda();
     }
     function destacarLinha(i) {
       fios.forEach(({ e, f }) => e.classList.toggle("forte", i != null && !!aceso.porLinha[i] && aceso.porLinha[i].fios.has(f.f + ">" + f.p)));
@@ -622,7 +632,7 @@
       el,
       get modo() { return modo; },
       acender, destacarLinha, zoom, enquadrar,
-      girarPara: (ids) => { girarPara(ids); montar(); enquadrar(ultimoQuadro); },
+      girarPara: (ids) => { if (modo !== "r") return; girarPara(ids); enquadrar(ultimoQuadro); },
       redesenhar: () => { montar(); enquadrar(ultimoQuadro); },
     };
   };
