@@ -259,6 +259,8 @@
   };
   function pessoa(id) {
     const p = P[id];
+    // id antigo de quem teve a ficha renomeada
+    if (!p && D.apelidos && D.apelidos[id]) { location.replace("#/pessoa/" + encodeURIComponent(D.apelidos[id])); return; }
     if (!p) {
       titulo("Pessoa não encontrada");
       main.innerHTML = `<section class="pagina"><div class="miolo"><h1>Pessoa não encontrada</h1>

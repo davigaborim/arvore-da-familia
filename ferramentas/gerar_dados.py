@@ -729,6 +729,20 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         "paises": sorted({g["pais"] for g in lugares.values()}),
     }
 
+    # ids antigos que mudaram (ferramentas/apelidos.json): o link velho continua abrindo
+    apelidos = {}
+    arq_ap = FERR / "apelidos.json"
+    if arq_ap.exists():
+        for velho, novo in json.loads(ler(arq_ap)).items():
+            if velho.startswith("_"):
+                continue
+            if novo not in ids:
+                AVISOS.append(f"apelidos.json: {velho} aponta para {novo}, que não existe")
+            elif velho in ids:
+                AVISOS.append(f"apelidos.json: {velho} voltou a existir como ficha; o apelido foi ignorado")
+            else:
+                apelidos[velho] = novo
+
     return {
         "gerado": date.today().isoformat(),
         "raiz": raiz,
@@ -742,6 +756,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         "vidas": grupos_vidas,
         "paginas": paginas,
         "fotos": fotos,
+        "apelidos": apelidos,
     }
 
 
@@ -769,6 +784,7 @@ def anos_txt(o: dict) -> str:
 def paginas_pessoa(dados: dict, site_url: str) -> int:
     pasta = RAIZ / "p"
     pasta.mkdir(exist_ok=True)
+    antes = {a.stem for a in pasta.glob("*.html")}
     for velho in pasta.glob("*.html"):
         velho.unlink()
     retratos = {}
@@ -776,7 +792,12 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
         for pid in f.get("pessoas", []):
             if f.get("retrato") == pid or pid not in retratos:
                 retratos[pid] = f
-    for pid, o in dados["pessoas"].items():
+    paginas = list(dados["pessoas"].items()) + [(v, dados["pessoas"][n]) for v, n in dados.get("apelidos", {}).items()]
+    destino = {v: n for v, n in dados.get("apelidos", {}).items()}
+    sumiram = sorted(antes - set(dados["pessoas"]) - set(destino))
+    for x in sumiram:
+        AVISOS.append(f"o link p/{x}.html deixou de existir (ficha renomeada ou apagada?). Se foi renomeada, ponha em ferramentas/apelidos.json")
+    for pid, o in paginas:
         desc = ", ".join(x for x in (anos_txt(o), o.get("lugar", "")) if x)
         if o.get("par"):
             desc = (o["par"][0].upper() + o["par"][1:] + ". " + desc).strip(". ")
@@ -785,7 +806,7 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
             img = f"{site_url}fotos/{retratos[pid]['arquivo']}-retrato.jpg"
         t = html.escape(o["n"])
         d = html.escape(desc)
-        alvo = f"../#/pessoa/{urllib.parse.quote(pid)}"
+        alvo = f"../#/pessoa/{urllib.parse.quote(destino.get(pid, pid))}"
         (pasta / f"{pid}.html").write_text(f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
@@ -801,7 +822,7 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
 <script>location.replace({json.dumps(alvo)})</script>
 </head><body><p><a href="{alvo}">{t}</a></p></body></html>
 """, encoding="utf-8")
-    return len(dados["pessoas"])
+    return len(paginas)
 
 
 def main():
