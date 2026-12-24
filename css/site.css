@@ -583,3 +583,4 @@ a.pessoa-linha:hover { background: var(--folha-2); color: inherit; }
 .lt .nome.oculto { display: none !important; }
 /* o título recebe o foco quando a página troca (leitor de tela); sem anel na tela */
 main h1[tabindex="-1"]:focus { outline: none; }
+.lt:focus-visible { outline: 3px solid var(--lacre); outline-offset: -3px; border-radius: inherit; }

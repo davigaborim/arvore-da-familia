@@ -606,6 +606,28 @@
       zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016)), e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
 
+    /* teclado: setas movem, + e − aproximam, 0 mostra tudo, Enter escolhe a
+       bolinha mais perto do centro */
+    el.tabIndex = 0;
+    el.setAttribute("role", "application");
+    el.setAttribute("aria-roledescription", "linha do tempo");
+    el.setAttribute("aria-label", "Linha do tempo da família. Setas movem o desenho, as teclas mais e menos aproximam e afastam, zero mostra a árvore inteira e Enter escolhe a pessoa mais perto do centro.");
+    el.addEventListener("keydown", (e) => {
+      const passo = e.shiftKey ? 180 : 60;
+      if (e.key === "ArrowLeft") C.x += passo; else if (e.key === "ArrowRight") C.x -= passo;
+      else if (e.key === "ArrowUp") C.y += passo; else if (e.key === "ArrowDown") C.y -= passo;
+      else if (e.key === "+" || e.key === "=") { zoom(1.25); e.preventDefault(); return; }
+      else if (e.key === "-" || e.key === "_") { zoom(0.8); e.preventDefault(); return; }
+      else if (e.key === "0") { enquadrar(aceso.pes.size && op.perfil ? "aceso" : "tudo", true); e.preventDefault(); return; }
+      else if (e.key === "Enter" || e.key === " ") {
+        const id = perto(W / 2, H / 2, Math.max(W, H));
+        if (id && op.aoTocar) op.aoTocar(id);
+        e.preventDefault(); return;
+      } else return;
+      e.preventDefault();
+      move();
+    });
+
     /* tamanho */
     function medir() {
       const r = el.getBoundingClientRect();
