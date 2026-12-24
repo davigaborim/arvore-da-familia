@@ -679,7 +679,7 @@
       ? A.Linha.FAIXAS.map(([k, t]) => `<span>${b("c-confirmado l-hoje ch-" + k + " por-chance")}${t}</span>`).join("")
       : `<span>${b("c-confirmado l-hoje")}confirmado por registro</span><span>${b("c-provavel l-hoje")}provável</span><span>${b("c-hipotese l-hoje")}hipótese</span>`;
     const est = `<svg viewBox="0 0 16 16" aria-hidden="true" class="lt-svg chave-bola"><g class="lt-bigodes"><path class="bigode" d="M0.5 8H15.5"/></g><circle cx="8" cy="8" r="5.2" class="bola c-confirmado l-hoje est"/></svg>`;
-    return base + `<span>${est}ano estimado</span>`;
+    return base + `<span>${est}ano estimado</span><span class="chave-dica">Os nomes aparecem ao aproximar.</span>`;
   };
   A.Linha.chaveRamos = () => ["pai-pai", "pai-mae", "mae-pai", "mae-mae"].map((l) => {
     const ancora = { "pai-pai": 4, "pai-mae": 5, "mae-pai": 6, "mae-mae": 7 }[l];
