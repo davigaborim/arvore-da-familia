@@ -121,22 +121,30 @@
   /* ---------- árvore ---------- */
   let arvoreViva = null;
   function arvore(partes) {
-    const modo = ["caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : "caixas";
+    const modo = ["tempo", "caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : "tempo";
     const alvo = partes[1] && P[partes[1]] ? partes[1] : D.raiz;
     titulo("Árvore");
     main.innerHTML = `<div class="arvore-pag">
       <div class="barra-arvore"><h1>Árvore</h1>
         <div class="seg" role="group" aria-label="Desenho da árvore">
-          <button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="leque">Leque</button></div>
+          <button data-modo="tempo">Linha do tempo</button><button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="leque">Leque</button></div>
         <div class="direita"></div></div>
       <div class="palco-casa"><div class="palco" id="palco" tabindex="-1"></div><aside class="painel" id="painel" hidden aria-label="Pessoa escolhida"></aside></div>
       <div class="chave" id="chave"></div></div>`;
-    const palco = document.getElementById("palco"), painel = document.getElementById("painel");
-    const st = { modo, sel: alvo, centro: alvo, geracoes: largura() < 520 ? 4 : largura() < 1100 ? 5 : 6, cx: null };
+    let palco = document.getElementById("palco");
+    const painel = document.getElementById("painel");
+    const st = { modo, sel: alvo, centro: alvo, geracoes: largura() < 520 ? 4 : largura() < 1100 ? 5 : 6, cx: null, lt: null, cor: "ramo" };
     const url = () => history.replaceState(null, "", `#/arvore/${st.modo}/${encodeURIComponent(st.sel)}`);
 
     const chave = () => {
       const fio = (cls, d) => `<svg viewBox="0 0 30 6" aria-hidden="true"><line x1="0" y1="3" x2="30" y2="3" ${d}/></svg>`;
+      if (st.modo === "tempo") {
+        const porChance = st.cor === "chance";
+        document.getElementById("chave").innerHTML = (document.documentElement.dataset.direcao === "c"
+          ? `<span class="chave-cor" role="group" aria-label="Cor das bolinhas"><button data-cor="ramo" aria-pressed="${!porChance}">Cor por linha dos avós</button><button data-cor="chance" aria-pressed="${porChance}">Cor por chance</button></span>` : "") +
+          (porChance ? "" : A.Linha.chaveRamos()) + A.Linha.chave(porChance);
+        return;
+      }
       document.getElementById("chave").innerHTML = st.modo === "leque"
         ? `<span>${A.certChip("confirmado", "Cor forte: confirmado por registro")}</span><span>${A.certChip("provavel", "Cor clara: provável")}</span><span>${A.certChip("hipotese", "Quase sem cor: hipótese")}</span><span>Ponto na borda: há gerações além das mostradas</span>`
         : st.modo === "caixas"
@@ -148,6 +156,7 @@
       if (st.modo !== "familia") b.push(`<button class="btn" data-acao="familia">Ver a família</button>`);
       if (st.modo !== "leque") b.push(`<button class="btn" data-acao="leque">Leque desta pessoa</button>`);
       if (st.modo !== "caixas" && P[id].a) b.push(`<button class="btn" data-acao="caixas">Ver em Antepassados</button>`);
+      if (st.modo !== "tempo" && A.Linha.naLinha(id)) b.push(`<button class="btn" data-acao="tempo">Ver na linha do tempo</button>`);
       b.push(`<button class="btn" data-acao="link">${A.ICO.link}Copiar link</button>`);
       return b.join("");
     };
@@ -168,11 +177,25 @@
         if (mover) { if (!st.cx.mostrar(id)) { st.centro = id; troca("familia"); return; } }
       } else if (st.modo === "familia") { st.centro = id; desenha(); }
       else if (st.modo === "leque") { if (mover) st.centro = id; desenha(); }
+      else if (st.modo === "tempo" && st.lt) st.lt.acender(A.Linha.naLinha(id) ? id : null);
       mostraPainel(id); url();
     }
     function desenha() {
       const dir = main.querySelector(".barra-arvore .direita");
-      if (st.modo === "caixas") {
+      // palco novo a cada desenho: os toques de um desenho não ficam presos no outro
+      const novo = palco.cloneNode(false);
+      palco.replaceWith(novo); palco = novo;
+      palco.style.cursor = "";
+      st.lt = null;
+      if (st.modo === "tempo") {
+        palco.className = "palco palco-tempo" + (st.cor === "chance" ? " por-chance" : "");
+        st.lt = A.Linha.criar(palco, { aoTocar: (id) => escolhe(id, false), margemBaixo: 70 });
+        palco.insertAdjacentHTML("beforeend", `<div class="zoom-ctl"><button class="ico" data-lz="1.3" aria-label="Aproximar">${A.ICO.mais}</button><button class="ico" data-lz="0.77" aria-label="Afastar">${A.ICO.menos}</button></div>
+          <div class="acoes-palco"><button class="btn" data-x="tudo">Ver a árvore inteira</button></div>`);
+        st.lt.acender(st.sel !== D.raiz && A.Linha.naLinha(st.sel) ? st.sel : null);
+        st.lt.enquadrar("tudo");
+        dir.innerHTML = "";
+      } else if (st.modo === "caixas") {
         palco.className = "palco";
         st.cx = A.Arvore.caixas(palco, { sel: 1, aoEscolher: (id) => { st.sel = id; mostraPainel(id); url(); } });
         palco.insertAdjacentHTML("beforeend", `<div class="zoom-ctl"><button class="ico" data-z="1.25" aria-label="Aproximar">${A.ICO.mais}</button><button class="ico" data-z="0.8" aria-label="Afastar">${A.ICO.menos}</button></div>
@@ -207,10 +230,15 @@
     main.addEventListener("click", (e) => {
       const z = e.target.closest("[data-z]");
       if (z && st.cx) st.cx.zoom(+z.dataset.z);
+      const lz = e.target.closest("[data-lz]");
+      if (lz && st.lt) st.lt.zoom(+lz.dataset.lz);
+      const cr = e.target.closest("[data-cor]");
+      if (cr) { st.cor = cr.dataset.cor; palco.classList.toggle("por-chance", st.cor === "chance"); chave(); }
       const g = e.target.closest("[data-g]");
       if (g) { st.geracoes = Math.min(8, Math.max(2, st.geracoes + +g.dataset.g)); desenha(); }
       const x = e.target.closest("[data-x]");
       if (!x) return;
+      if (x.dataset.x === "tudo" && st.lt) st.lt.enquadrar("tudo", true);
       if (x.dataset.x === "mais") { if (!st.cx.maisUma()) A.aviso("Todas as gerações conhecidas já estão abertas"); }
       if (x.dataset.x === "inicio") { st.cx.inicio(); st.sel = D.raiz; mostraPainel(D.raiz); url(); }
       if (x.dataset.x === "raiz") { st.centro = st.sel = D.raiz; desenha(); mostraPainel(D.raiz); url(); }
@@ -240,19 +268,8 @@
     }
     titulo(p.n);
     const raiz = A.ehRaiz(id);
-    const n = p.a ? p.a[0] : null;
-    const certElo = (k) => { const f = D.ahnen[k >> 1]; return k % 2 === 0 ? P[f].paiC : P[f].maeC; };
-    let trilha = "";
-    if (n && n > 1) {
-      const itens = [];
-      for (let k = n; k >= 1; k >>= 1) itens.push(k);
-      trilha = `<ol class="trilha" aria-label="Linha até ${esc(P[D.raiz].n)}"><li><span class="rot">Até ${esc(A.nomeCurto(D.raiz))}:</span></li>` +
-        itens.map((k, i) => {
-          const pid = D.ahnen[k];
-          const cls = i > 0 ? ` class="c-${certElo(itens[i - 1]) || "hipotese"}"` : ' class="c-sem"';
-          return i === 0 ? `<li${cls}><span class="eu">${esc(P[pid].n)}</span></li>` : `<li${cls}><a href="#/pessoa/${encodeURIComponent(pid)}">${esc(P[pid].n)}</a></li>`;
-        }).join("") + `</ol>`;
-    }
+    // o mapa do caminho até Davi, com a chance e as linhas (js/linha.js)
+    const trilha = A.Linha.blocoPerfil(id);
     const ramo = ramoPorId[p.r];
     const fotos = A.fotosDe(id);
     const linha = (rot, x, c) => x && P[x] ? `<li>${A.pessoaLinha(x, c ? A.certChip(c, "elo " + A.CERT[c].curto.toLowerCase()) : "")}</li>` : "";
@@ -303,6 +320,7 @@
     </article>`;
     main.querySelector("[data-link]").addEventListener("click", () => A.compartilhar(id));
     if (fotos.length) ligaVisor(main, fotos);
+    A.Linha.ligaPerfil(main, id);
   }
 
   /* ---------- lista de pessoas ---------- */

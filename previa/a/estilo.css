@@ -1,0 +1,210 @@
+/* Prévia A, "Catálogo".
+   Referências: as páginas de ensaio da The Public Domain Review (papel creme,
+   Caslon, coluna de leitura, legenda de arquivo) e o "A Chart of Biography"
+   de Joseph Priestley (1765), em que os anos correm na horizontal entre
+   linhas finas de década e cada vida é um traço no seu tempo.
+   Carrega depois de ../../css/site.css e só troca o necessário. */
+
+:root {
+  --papel: #f6f2ea;
+  --folha: #fffdf8;
+  --folha-2: #ece5d7;
+  --tinta: #1c1915;
+  --tinta-2: #5d564c;
+  --linha: #1c19152b;
+  --capa: #1c1915;
+  --capa-tinta: #f6f2ea;
+  --capa-2: #e9d8bd;
+  --lacre: #b3301c;
+  --confirmado: #2f6a40;
+  --provavel: #6b4787;
+  --hipotese: #6e6960;
+  --familia: #8a5a12;
+  --l-pai-pai: #3d62b0;
+  --l-pai-mae: #c0711c;
+  --l-mae-pai: #9b4a9f;
+  --l-mae-mae: #3f8a3c;
+  --raio: 12px;
+  --raio-p: 8px;
+  --sombra: 0 1px 0 #1c191514;
+  --f-titulo: "Libre Caslon Text", Georgia, "Times New Roman", serif;
+  --f-texto: "Libre Caslon Text", Georgia, serif;
+  --f-ui: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-dado: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --larg: 1160px;
+  --topo: 68px;
+}
+:root[data-tema="escuro"] {
+  --papel: #14120f;
+  --folha: #1c1a16;
+  --folha-2: #29251f;
+  --tinta: #efe8da;
+  --tinta-2: #b4aa99;
+  --linha: #efe8da2b;
+  --capa: #0c0b09;
+  --capa-tinta: #efe8da;
+  --capa-2: #d9c39f;
+  --lacre: #f2826b;
+  --confirmado: #86c89a;
+  --provavel: #c3a6e6;
+  --hipotese: #aaa395;
+  --familia: #e2b46a;
+  --l-pai-pai: #5f86d8;
+  --l-pai-mae: #d9822f;
+  --l-mae-pai: #b46fc4;
+  --l-mae-mae: #5aa548;
+  --sombra: 0 1px 0 #0008;
+}
+
+body { font: 400 17px/1.68 var(--f-texto); font-variant-numeric: lining-nums; }
+h1, h2, h3, h4 { font-weight: 700; letter-spacing: -.012em; }
+h1 { font-size: clamp(2rem, 4.6vw, 3.3rem); line-height: 1.08; }
+.btn, .menu a, .chips button, .seg button, .abas a, .filtros select, .busca input, .chave, .cert, .contagem, .pessoa-linha small,
+.cartao .dado, .trilha, .lt-dica, .mapa-acoes, .acoes-palco, .gaveta nav a, .chance-linhas button, .rodape nav a, .chave-cor button { font-family: var(--f-ui); }
+.dado { font-family: var(--f-ui); font-size: .9em; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+:focus-visible { outline-color: var(--lacre); }
+
+/* botões: retângulo de canto redondo, tinta cheia ou fio fino */
+.btn { border-radius: 10px; border-width: 1px; font-weight: 600; padding: 8px 16px; letter-spacing: .005em; }
+.btn.cheio { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+:root[data-tema="escuro"] .btn.cheio { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.btn:hover { background: var(--folha-2); }
+.ico { border-radius: 10px; }
+
+/* ---------- cabeçalho: régua dupla de catálogo ---------- */
+.topo { background: var(--papel); backdrop-filter: none; border-bottom: 3px double var(--tinta); }
+.marca b { font: 700 1.3rem/1 var(--f-titulo); letter-spacing: -.01em; }
+.marca svg { width: 26px; height: 32px; }
+.menu { gap: 0; }
+.menu a { border-radius: 8px; font: 600 .95rem/1 var(--f-ui); padding: 8px 10px; color: var(--tinta-2); }
+.menu a:hover { background: transparent; color: var(--tinta); text-decoration: underline; text-underline-offset: 6px; }
+.menu a[aria-current="page"] { background: transparent; color: var(--tinta); box-shadow: inset 0 -2px 0 var(--lacre); border-radius: 0; }
+.busca input { border-radius: 10px; border: 1px solid var(--linha); background: var(--folha); font-size: .98rem; }
+.resultados { border-radius: 12px; }
+.gaveta nav a { font: 700 1.45rem/1.2 var(--f-titulo); }
+
+/* ---------- retrato: placa de catálogo ---------- */
+.retrato { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linha); background: var(--folha-2); }
+.retrato .ini { font: italic 400 calc(var(--t) * .4)/1 var(--f-titulo); color: var(--tinta-2); }
+.retrato.grande { --t: 150px; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--linha), 0 0 0 8px var(--folha), 0 0 0 9px var(--linha); }
+.retrato.p, .retrato.pp { border-radius: 7px; }
+.caixa .retrato { border-radius: 6px; }
+
+/* carimbo vira etiqueta de museu */
+.carimbo { rotate: 0deg; outline: 0; border-width: 1px; border-left-width: 5px; border-radius: 8px; font: 700 .78rem/1.2 var(--f-ui); letter-spacing: .12em; padding: 7px 12px 7px 10px; background: var(--folha); }
+
+/* ---------- capa ---------- */
+.abertura { padding: clamp(36px, 6vw, 80px) 0 clamp(28px, 4vw, 48px); border-bottom: 1px solid var(--linha); }
+.abertura .miolo { grid-template-columns: 1fr; justify-items: center; text-align: center; gap: 28px; }
+.abertura .miolo > div:first-child { max-width: 760px; display: flex; flex-direction: column; align-items: center; }
+.abertura h1 { font-size: clamp(2.3rem, 6vw, 4.4rem); }
+.abertura .resumo { max-width: 46ch; font-size: 1.12rem; color: var(--tinta-2); }
+.abertura .busca { width: min(520px, 100%); }
+.abertura .busca input { max-width: none; border-radius: 12px; }
+.abertura .busca .resultados { left: 0; right: 0; width: 100%; text-align: left; }
+.prova { width: min(560px, 100%); }
+.prova .legenda { justify-content: center; }
+.abertura .acoes { justify-content: center; }
+.leque-casa { width: min(980px, 100%); }
+.faixa { background: var(--capa); }
+.chegadas li::before { border-radius: 3px; }
+.cab-secao { border-bottom: 1px solid var(--linha); padding-bottom: 12px; }
+.cartao { border-radius: 12px; box-shadow: none; border-top-width: 0 !important; border-left: 5px solid var(--linha); }
+.cartao:hover { translate: none; border-color: var(--tinta); }
+.cartao h4 { font-size: 1.22rem; }
+.secao + .secao > .miolo { border-top: 3px double var(--linha); }
+
+/* ---------- páginas de texto ---------- */
+.pagina > .miolo > h1 { border-bottom: 1px solid var(--linha); padding-bottom: .3em; }
+.texto h2 { font-size: 1.55rem; }
+.abas a { border-radius: 10px; border-width: 1px; font-weight: 600; }
+.abas a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); }
+.chips button { border-radius: 10px; border-width: 1px; font-weight: 600; }
+.filtros select { border-radius: 10px; border-width: 1px; }
+.grupo-letra { font: italic 400 1.7rem/1 var(--f-titulo); color: var(--lacre); }
+.paises h2 { border-bottom-width: 1px; }
+
+/* ---------- página da pessoa ---------- */
+.ficha-cab { grid-template-columns: auto minmax(0, 1fr); gap: clamp(20px, 4vw, 48px); border-bottom: 3px double var(--linha); margin-bottom: 30px; padding-bottom: 30px; }
+.ficha-cab h1 { font-size: clamp(2rem, 4.4vw, 3.1rem); }
+.ficha-cab .par { font-style: italic; color: var(--tinta-2); }
+.ficha-cab .vida { font: 600 1.02rem/1.4 var(--f-ui); letter-spacing: .02em; }
+.ficha-cab .onde { font-size: .98rem; }
+.historia-tt { font: italic 400 clamp(1.3rem, 2.4vw, 1.6rem)/1.35 var(--f-titulo); }
+.epoca { border-left: 0; border-top: 3px solid var(--tinta); border-radius: 0 0 var(--raio) var(--raio); background: var(--folha); }
+.familia-bloco { border-radius: 12px; }
+.familia-bloco h3 { font: italic 400 1.08rem/1.2 var(--f-titulo); color: var(--tinta-2); border-bottom: 1px solid var(--linha); padding-bottom: 6px; }
+.fontes-lista { font-size: .94rem; }
+@media (max-width: 640px) {
+  .ficha-cab { grid-template-columns: 96px minmax(0, 1fr); align-items: start; justify-items: stretch; gap: 16px 18px; }
+  .ficha-cab .retrato.grande { --t: 92px; box-shadow: inset 0 0 0 1px var(--linha), 0 0 0 5px var(--folha), 0 0 0 6px var(--linha); }
+  .ficha-cab > div { display: contents; }
+  .ficha-cab h1 { grid-column: 2; grid-row: 1; align-self: center; font-size: 1.85rem; margin: 0; }
+  .ficha-cab > div > :not(h1) { grid-column: 1 / -1; }
+}
+
+/* o caminho: o quadro do Priestley em largura inteira, o texto em três colunas acima */
+.caminho { grid-template-columns: 1fr; grid-template-areas: "t" "m" "r"; gap: 18px; }
+.caminho-txt { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr); gap: 4px 36px; align-items: start; }
+.caminho-txt h2 { grid-column: 1 / -1; font-size: 1.6rem; border-bottom: 1px solid var(--linha); padding-bottom: 8px; margin-bottom: 14px; }
+.caminho-txt .chance { grid-column: 1; grid-row: 2 / span 3; }
+.caminho-txt .chance b { font: 700 4rem/1 var(--f-titulo); color: var(--lacre); letter-spacing: -.02em; }
+.caminho-txt .chance span { font-style: italic; }
+.caminho-txt .chance-explica { grid-column: 2; margin: 0 0 10px; }
+.caminho-txt .chance-linhas { grid-column: 3; grid-row: 2 / span 3; }
+.caminho-txt > .chance-explica:only-of-type, .caminho-txt h2 + .chance-explica:last-child { grid-column: 1 / -1; }
+.caminho-mapa { height: 500px; border-radius: 14px; background: var(--folha); border-color: var(--linha); }
+.chance-linhas button { border-radius: 10px; border-width: 1px; }
+.num-linha { border-radius: 6px; font-family: var(--f-ui); }
+.acoes-palco .btn, .zoom-ctl .ico { box-shadow: none; border: 1px solid var(--linha); background: var(--folha); }
+.trilha { border-radius: 12px; font-size: .9rem; padding: 6px 14px; gap: 0; }
+.trilha li + li::before { width: 14px; margin: 0 4px; }
+.trilha .rot { font-weight: 700; color: var(--tinta); }
+@media (max-width: 960px) {
+  .caminho-txt { grid-template-columns: 1fr; }
+  .caminho-txt > * { grid-column: 1 !important; grid-row: auto !important; }
+  .caminho-txt .chance b { font-size: 3.2rem; }
+  .caminho-mapa { height: min(620px, 78vh); }
+}
+
+/* ---------- árvore ---------- */
+.barra-arvore { border-bottom: 1px solid var(--linha); }
+.barra-arvore h1 { font-size: 1.35rem; }
+.seg { border: 0; border-radius: 0; padding: 0; gap: 4px; border-bottom: 1px solid var(--linha); }
+.seg button { border-radius: 8px 8px 0 0; font: 600 .98rem/1 var(--f-ui); color: var(--tinta-2); padding: 4px 12px; }
+.seg button[aria-pressed="true"] { background: transparent; color: var(--tinta); box-shadow: inset 0 -3px 0 var(--lacre); }
+.palco { background: var(--papel); }
+.caixa { border-radius: 10px; border-width: 1px; box-shadow: none; }
+.caixa.raiz { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.caixa.raiz small { color: color-mix(in srgb, var(--papel) 80%, transparent) !important; }
+.painel { background: var(--folha); }
+.painel h2 { font-size: 1.5rem; }
+.chave { font-size: .88rem; }
+.leque path { stroke: var(--folha); }
+
+/* ---------- linha do tempo à maneira do Priestley ---------- */
+.lt .ano-linha { stroke: color-mix(in srgb, var(--tinta) 13%, transparent); }
+.lt .ano-linha.seculo { stroke: color-mix(in srgb, var(--tinta) 42%, transparent); stroke-width: 1.2; }
+.lt .ano { font: italic 400 13px/1 var(--f-titulo); fill: var(--tinta); }
+.lt .fio { stroke: var(--tinta); stroke-width: .9; opacity: .42; }
+.lt .fio.on { stroke: var(--lacre); stroke-width: 2.4; opacity: 1; }
+.bola { stroke-width: 1.3; }
+.bola.est { stroke-dasharray: none; }
+.lt-bigodes { display: inline; }
+.bigode { stroke: var(--tinta); stroke-width: 1; opacity: .28; stroke-linecap: round; }
+.lt-svg.tem-aceso .bigode { opacity: .08; }
+.lt .nome { font: 600 12.5px/1 var(--f-ui); }
+.lt .nome.on { font: italic 700 14px/1 var(--f-titulo); }
+.bola.c-raiz { fill: var(--tinta); stroke: var(--papel); }
+.lt-dica { border-radius: 10px; box-shadow: 0 6px 20px -10px #0005; }
+.lt-dica b { font-family: var(--f-titulo); }
+.chave .chave-bola .bola.est { stroke-dasharray: 2 1.6; }
+
+/* ---------- rodapé ---------- */
+.rodape { background: var(--papel); color: var(--tinta); border-top: 3px double var(--tinta); }
+.rodape p { color: var(--tinta-2); }
+.rodape b { color: var(--tinta); font-weight: 700; }
+.rodape nav a:hover { color: var(--lacre); }
+.rodape .ico:hover { background: var(--folha-2); }
+.rodape :focus-visible { outline-color: var(--lacre); }
+@media (max-width: 420px) { .seg button { font-size: .86rem; padding: 4px 8px; } }

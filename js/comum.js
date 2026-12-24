@@ -4,6 +4,8 @@
   const D = window.ARVORE;
   const P = D.pessoas;
   const A = (window.A = { D, P });
+  // as prévias moram em previa/<x>/ e apontam para a raiz do site
+  A.BASE = window.BASE || "";
 
   /* ---------- texto ---------- */
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -84,7 +86,7 @@
   };
   /* <picture> com avif, webp e jpg; o navegador escolhe */
   A.picture = (f, tipo, alt, extra = "") => {
-    const base = `fotos/${f.arquivo}-${tipo}`;
+    const base = `${A.BASE}fotos/${f.arquivo}-${tipo}`;
     const [w, h] = tipo === "retrato" ? [320, 400] : tipo === "media" ? f.media || [800, 1000] : f.grande || [1600, 2000];
     return `<picture><source type="image/avif" srcset="${base}.avif"><source type="image/webp" srcset="${base}.webp">` +
       `<img src="${base}.jpg" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async" ${extra}></picture>`;
@@ -259,7 +261,7 @@
   };
 
   /* link que se manda no WhatsApp: a página curta de p/, que tem a prévia */
-  A.linkPessoa = (id) => new URL(`p/${encodeURIComponent(id)}.html`, location.href.split("#")[0]).href;
+  A.linkPessoa = (id) => new URL(`${A.BASE}p/${encodeURIComponent(id)}.html`, location.href.split("#")[0]).href;
   A.compartilhar = async (id) => {
     const url = A.linkPessoa(id);
     const p = P[id];

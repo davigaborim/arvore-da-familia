@@ -377,6 +377,7 @@
       ${A.anos(p) ? `<p class="vida">${esc(A.anos(p))}</p>` : ""}
       ${p.lugar ? `<p class="mudo" style="margin:0 0 8px">${esc(A.lugarTxt(p))}</p>` : ""}
       ${A.certChip(p.c, A.CERT[p.c]?.nome)}
+      ${A.chance && A.chance(id) != null && id !== D.raiz ? `<p class="chance-curta">${esc(A.chanceTxt(id))}<b>${A.pct(A.chance(id))}</b></p>` : ""}
       <div class="acoes"><a class="btn cheio" href="#/pessoa/${encodeURIComponent(id)}">Abrir a página</a>
         ${acoes || ""}</div>
       ${p.tt ? `<p class="historia-tt" style="font-size:1.2rem">${esc(p.tt)}</p>` : ""}

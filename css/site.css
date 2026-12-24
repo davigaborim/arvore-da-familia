@@ -491,3 +491,95 @@ a.pessoa-linha:hover { background: var(--folha-2); color: inherit; }
   .topo, .rodape, .linha-acao, .zoom-ctl, .acoes-palco { display: none !important; }
   body { background: #fff; }
 }
+
+/* ---------- linha do tempo de bolinhas (js/linha.js) ---------- */
+.lt { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.lt-perfil { touch-action: pan-y; }
+.lt.arrastando { cursor: grabbing; }
+.lt-svg { display: block; overflow: visible; }
+.lt .fio { fill: none; stroke: var(--tinta-2); stroke-width: 1.1; opacity: .55; }
+.lt .fio.c-provavel { stroke-dasharray: 5 4; }
+.lt .fio.c-hipotese { stroke-dasharray: 1.2 3.4; stroke-linecap: round; stroke-width: 1.4; }
+.bola { --cor: var(--tinta-2); stroke: var(--cor); stroke-width: 1.6; fill: var(--cor); }
+.bola.l-pai-pai { --cor: var(--l-pai-pai); } .bola.l-pai-mae { --cor: var(--l-pai-mae); }
+.bola.l-mae-pai { --cor: var(--l-mae-pai); } .bola.l-mae-mae { --cor: var(--l-mae-mae); }
+.bola.l-hoje { --cor: var(--tinta); }
+.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 45%, var(--papel)); }
+.bola.c-hipotese, .bola.c-familia { fill: var(--papel); }
+.bola.est { stroke-dasharray: 2.2 1.8; }
+.bola.c-raiz { fill: var(--capa); stroke: var(--papel); stroke-width: 2.5; }
+.lt .nome { font: 600 12.5px/1 var(--f-texto); fill: var(--tinta); dominant-baseline: central; paint-order: stroke; stroke: var(--papel); stroke-width: 3.5px; stroke-linejoin: round; pointer-events: none; display: none; }
+.lt[data-modo="h"] .nome { dominant-baseline: auto; }
+.lt-svg.com-nomes .nome, .lt .nome.on, .lt .nome.n-raiz { display: block; }
+.lt .nome.on { font-weight: 700; font-size: 13.5px; }
+.lt .ano-linha, .lt .anel { fill: none; stroke: var(--linha); stroke-width: 1; }
+.lt .ano-linha.seculo, .lt .anel.seculo { stroke: color-mix(in srgb, var(--tinta) 30%, transparent); }
+.lt .ano { font: 700 12px/1 var(--f-dado); fill: var(--tinta-2); paint-order: stroke; stroke: var(--papel); stroke-width: 4px; }
+.lt[data-modo="h"] .ano { text-anchor: middle; }
+/* aceso: o caminho até Davi; o resto apagado */
+.lt-svg.tem-aceso .bola:not(.on):not(.c-raiz) { opacity: .2; }
+.lt-svg.tem-aceso .fio:not(.on) { opacity: .14; }
+.lt .fio.on { stroke: var(--lacre); stroke-width: 2.6; opacity: 1; }
+.lt .bola.on { stroke-width: 2.2; }
+.lt .bola.sel { stroke: var(--lacre); stroke-width: 3; }
+.lt-svg.tem-forte .fio.on:not(.forte) { opacity: .35; }
+.lt .fio.forte { stroke-width: 4; }
+.lt-dica { position: absolute; z-index: 3; pointer-events: none; background: var(--folha); border: 1px solid var(--linha); box-shadow: var(--sombra); border-radius: 12px; padding: 8px 12px; max-width: 280px; font-size: .9rem; line-height: 1.35; }
+.lt-dica b { display: block; font-size: 1rem; }
+.lt-dica span { display: block; color: var(--tinta-2); }
+.palco-tempo { cursor: grab; }
+.chave-bola { width: 16px; height: 16px; overflow: visible; }
+.chave .chave-bola { width: 16px; height: 16px; }
+/* cor por chance */
+.por-chance .bola, .bola.por-chance { --cor: var(--seq-3, #4b6fa8); fill: var(--cor); stroke: var(--papel); stroke-width: 1; }
+.por-chance .bola.ch-6, .bola.por-chance.ch-6 { --cor: var(--seq-6, #14306a); }
+.por-chance .bola.ch-5, .bola.por-chance.ch-5 { --cor: var(--seq-5, #23498c); }
+.por-chance .bola.ch-4, .bola.por-chance.ch-4 { --cor: var(--seq-4, #3561a6); }
+.por-chance .bola.ch-3, .bola.por-chance.ch-3 { --cor: var(--seq-3, #4f7fbe); }
+.por-chance .bola.ch-2, .bola.por-chance.ch-2 { --cor: var(--seq-2, #7aa1d3); }
+.por-chance .bola.ch-1, .bola.por-chance.ch-1 { --cor: var(--seq-1, #a9c3e6); }
+.por-chance .bola.ch-0, .bola.por-chance.ch-0 { --cor: var(--seq-0, #d3e0f2); }
+.por-chance .bola.c-raiz { fill: var(--capa); }
+.chave-cor { display: inline-flex; gap: 4px; }
+.chave-cor button { min-height: 44px; padding: 4px 12px; border-radius: 999px; border: 1.5px solid var(--linha); background: transparent; cursor: pointer; font-weight: 600; }
+.chave-cor button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+
+/* bloco "Caminho até Davi" na página da pessoa */
+.caminho { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); grid-template-areas: "t m" "r r"; gap: 18px 32px; margin: 0 0 36px; align-items: start; }
+.caminho-txt { grid-area: t; }
+.caminho-txt h2 { font-size: 1.45rem; margin-bottom: .5em; }
+.caminho-col { grid-area: m; min-width: 0; }
+.caminho-mapa { position: relative; height: 560px; border-radius: var(--raio); border: 1px solid var(--linha); background: var(--folha); overflow: hidden; }
+.caminho-trilhas { grid-area: r; display: grid; gap: 10px; }
+.caminho-trilhas .trilha { margin: 0; }
+.mapa-casa { position: absolute; inset: 0; }
+.caminho-mapa .zoom-ctl { right: 10px; bottom: 10px; }
+.mapa-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.mapa-acoes .btn { font-size: .95rem; }
+.chance { font-size: 1.1rem; margin: 0 0 .5em; }
+.chance b { font: 800 2.4rem/1 var(--f-titulo); display: block; margin-top: 4px; color: var(--lacre); }
+.chance-explica { color: var(--tinta-2); font-size: .95rem; line-height: 1.45; }
+.chance-curta { margin: 8px 0 0; font-size: .95rem; }
+.chance-curta b { font-family: var(--f-dado); }
+.chance-linhas { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.chance-linhas button { width: 100%; display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--linha); background: var(--folha); cursor: pointer; text-align: left; line-height: 1.3; }
+.chance-linhas button[aria-pressed="true"] { border-color: var(--lacre); box-shadow: 0 0 0 2px color-mix(in srgb, var(--lacre) 35%, transparent); }
+.chance-linhas b { font-family: var(--f-dado); font-size: 1.05rem; }
+.num-linha { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--lacre); color: var(--folha); font: 700 .85rem/1 var(--f-dado); }
+@media (max-width: 960px) {
+  .caminho { grid-template-columns: 1fr; grid-template-areas: "t" "m" "r"; }
+  .caminho-mapa { height: min(560px, 72vh); }
+}
+.lt .nome.esq { text-anchor: end; }
+.lt-manchas, .lt-bigodes { display: none; }
+.lt-ano-fundo { display: none; }
+
+.lt .nome.meio { text-anchor: middle; }
+/* os quatro desenhos cabem numa linha no celular */
+.barra-arvore .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.barra-arvore .seg::-webkit-scrollbar { display: none; }
+.seg button { white-space: nowrap; flex: none; }
+@media (max-width: 520px) { .seg button { padding: 4px 10px; font-size: .95rem; } }
+.lt .nome.oculto { display: none !important; }
+/* o título recebe o foco quando a página troca (leitor de tela); sem anel na tela */
+main h1[tabindex="-1"]:focus { outline: none; }
