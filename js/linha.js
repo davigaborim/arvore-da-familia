@@ -612,8 +612,51 @@
     el.tabIndex = 0;
     el.setAttribute("role", "application");
     el.setAttribute("aria-roledescription", "linha do tempo");
-    el.setAttribute("aria-label", "Linha do tempo da família. Setas movem o desenho, as teclas mais e menos aproximam e afastam, zero mostra a árvore inteira e Enter escolhe a pessoa mais perto do centro.");
+    el.setAttribute("aria-label", op.perfil
+      ? "Mapa do caminho até Davi. As setas seguem o caminho: para cima vão aos pais, para baixo aos filhos, até Davi, e para os lados passam para a outra linha. Enter abre a página da pessoa. Com Shift, as setas movem o desenho; mais e menos aproximam e zero enquadra o caminho de novo."
+      : "Linha do tempo da família. Setas movem o desenho, as teclas mais e menos aproximam e afastam, zero mostra a árvore inteira e Enter escolhe a pessoa mais perto do centro. Com uma pessoa escolhida, as setas sem Shift percorrem o caminho dela até Davi.");
+    const falado = document.createElement("p");
+    falado.className = "sr"; falado.setAttribute("aria-live", "polite");
+    el.appendChild(falado);
+    /* foco do teclado andando pelo caminho aceso */
+    let foco = null;
+    const naTela = (id) => { const w = mundo.get(id); return [w[0] * C.kx + C.x, w[1] * C.ky + C.y]; };
+    function focar(id) {
+      foco = id;
+      bolas.forEach((b, k) => b.classList.toggle("foco", k === id));
+      if (!id) { dica.hidden = true; return; }
+      let [x, y] = naTela(id);
+      if (x < 30 || x > W - 30 || y < 30 || y > H - 30) { C.x += W / 2 - x; C.y += H / 2 - y; move(); [x, y] = naTela(id); }
+      mostraDica(id, x, y);
+      const p = P[id], v = A.chance(id);
+      falado.textContent = `${p.n}, ${A.anos(p) || "sem data"}${v != null && id !== D.raiz ? `, ${A.chanceTxt(id)}${A.pct(v)}` : ""}.`;
+    }
+    const doCaminho = () => [...aceso.pes].filter((x) => L.nos.has(x)).sort((a, b) => L.nos.get(a).t - L.nos.get(b).t || L.nos.get(a).u - L.nos.get(b).u);
+    function andar(tecla) {
+      const lista = doCaminho();
+      if (!lista.length) return false;
+      if (!foco || !aceso.pes.has(foco)) { focar(sel && aceso.pes.has(sel) ? sel : lista[0]); return true; }
+      if (tecla === "ArrowUp" || tecla === "ArrowDown") {
+        // segue os fios acesos: para cima, os pais; para baixo, os filhos. Na bifurcação, o mais perto na tela
+        const viz = [];
+        aceso.fios.forEach((k) => { const [f, pa] = k.split(">"); if (tecla === "ArrowUp" && f === foco) viz.push(pa); if (tecla === "ArrowDown" && pa === foco) viz.push(f); });
+        if (viz.length) { const x0 = naTela(foco)[0]; focar(viz.sort((a, b) => Math.abs(naTela(a)[0] - x0) - Math.abs(naTela(b)[0] - x0))[0]); }
+      } else {
+        // para o lado: a pessoa acesa mais perto naquele lado, de preferência da mesma época
+        const [x0, y0] = naTela(foco), lado = tecla === "ArrowRight" ? 1 : -1;
+        let melhor = null, nota = Infinity;
+        const vizinho = new Set();
+        aceso.fios.forEach((k) => { const [f, pa] = k.split(">"); if (f === foco) vizinho.add(pa); if (pa === foco) vizinho.add(f); });
+        lista.forEach((k) => { if (k === foco || vizinho.has(k)) return; const [x, y] = naTela(k), dx = (x - x0) * lado; if (dx <= 4) return; const n = dx + Math.abs(y - y0) * 2.5; if (n < nota) { nota = n; melhor = k; } });
+        if (melhor) focar(melhor);
+      }
+      return true;
+    }
+    el.addEventListener("focus", () => { if (aceso.pes.size && !foco && op.perfil) focar(sel && aceso.pes.has(sel) ? sel : doCaminho()[0]); });
+    el.addEventListener("blur", () => { dica.hidden = true; });
     el.addEventListener("keydown", (e) => {
+      if (/^Arrow/.test(e.key) && !e.shiftKey && aceso.pes.size && andar(e.key)) { e.preventDefault(); return; }
+      if ((e.key === "Enter" || e.key === " ") && foco && aceso.pes.has(foco) && op.aoTocar) { e.preventDefault(); op.aoTocar(foco); return; }
       const passo = e.shiftKey ? 180 : 60;
       if (e.key === "ArrowLeft") C.x += passo; else if (e.key === "ArrowRight") C.x -= passo;
       else if (e.key === "ArrowUp") C.y += passo; else if (e.key === "ArrowDown") C.y -= passo;

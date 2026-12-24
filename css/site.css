@@ -621,3 +621,4 @@ html.imprimindo .caminho-mapa { height: 150mm; width: 182mm; }
 main h1[tabindex="-1"]:focus { outline: none; }
 .lt:focus-visible { outline: 3px solid var(--lacre); outline-offset: -3px; border-radius: inherit; }
 .chave-dica { font-style: italic; }
+.lt .bola.foco { stroke: var(--tinta); stroke-width: 3.4; paint-order: stroke; }
