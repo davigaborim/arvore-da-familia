@@ -1,7 +1,18 @@
 {
   "_leia": "Ids antigos (nome antigo do arquivo da ficha) que mudaram, apontando para o id novo. O gerador cria p/<antigo>.html e o site abre #/pessoa/<antigo> na pessoa certa, para link já mandado não quebrar.",
+  "Antonio-Pereira-Temudo": "Antonio-Pereira-Themudo",
+  "Ascenca-de-Pinha": "Ascenca-de-Pinha-Cortes",
   "Carina-Spina": "Carina-Spina-Martins-Pereira",
+  "Catarina-de-Almeida": "Catarina-de-Almeida-1655",
+  "Catarina-de-Almeida-Prado": "Catarina-de-Almeida-1650",
   "Debora-mae-de-Thais": "Debora-Rossi-Moreira",
   "Dejair-Spina": "Dejair-Furlanetti",
-  "Gloria-mae-de-Carina": "Gloria-Spina"
+  "Filipa-de-Almeida-Prado": "Filipa-de-Almeida",
+  "Gloria-mae-de-Carina": "Gloria-Spina",
+  "Joao-Pereira-Temudo": "Joao-Pereira-Themudo",
+  "Joao-Ribeiro-Baiao": "Joao-Ribeiro-Bayao",
+  "Lucrecia-Leme-1672": "Lucrecia-Leme-de-Barros",
+  "Lucrecia-Leme-cerca-de-1568": "Lucrecia-Leme",
+  "Maria-Bicudo-1605": "Maria-Goncalves",
+  "Maria-Bicudo-cerca-de-1595": "Maria-Bicudo"
 }
