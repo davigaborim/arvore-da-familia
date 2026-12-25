@@ -292,16 +292,27 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
 - Sem eyebrow acima de título, sem animação de entrada, menu só com páginas,
   cantos redondos, claro e escuro, zero emoji.
 
-## Publicar (ainda não feito)
+## Publicar
 
-1. Conferir os avisos do gerador e o `site_url` em `ferramentas/config.json`
-   (precisa bater com o endereço do Pages, senão a prévia do WhatsApp quebra);
-   rodar o gerador de novo.
-2. Criar o repositório (privado ou público; o Pages de repositório privado
-   exige plano pago) e subir.
-3. Settings → Pages → `main` / raiz. Conferir por HTTP que `index.html`,
-   `dados/arvore.js`, `css/site.css` e um `p/<id>.html` respondem 200.
-4. Colar o link de uma pessoa no WhatsApp para ver a prévia.
+O site está no ar desde 24/12/2026 em
+https://davigaborim.github.io/arvore-da-familia/, pelo GitHub Pages do
+repositório público `davigaborim/arvore-da-familia`, a partir da raiz do
+`main`. Fica fora dos buscadores (ver "Privacidade"), mas quem tem o link abre.
+
+Para publicar uma mudança:
+
+1. Rodar `python ferramentas/gerar_dados.py` e ler os avisos (link para ficha
+   que não existe, dado proibido, imagem do link que não foi refeita).
+2. Conferir em `python -m http.server 8812` e `http://localhost:8812/`.
+3. Commit no `main` e `git push`. O Pages atualiza o site em um ou dois
+   minutos.
+4. Conferir no endereço do site que `index.html`, `dados/arvore.js`,
+   `css/site.css` e um `p/<id>.html` respondem, e colar o link de uma pessoa
+   no WhatsApp para ver a prévia.
+
+O `site_url` de `ferramentas/config.json` tem de continuar igual ao endereço
+do Pages; se o repositório mudar de nome ou ganhar domínio próprio, troque-o
+e rode o gerador, senão a prévia do link no WhatsApp quebra.
 
 ## Detalhes que costumam morder
 
