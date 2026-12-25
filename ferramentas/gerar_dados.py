@@ -383,11 +383,17 @@ def nome_de_pasta(p: str, ramos_cfg: dict) -> str:
 
 def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
     pessoas = {}
+    vistos = {}  # id em minúsculas -> caminho, para achar repetido (o Windows não distingue maiúscula)
     for arq in sorted(dir_pessoas.rglob("*.md")):
         rel = arq.relative_to(dir_pessoas).parts
+        pid = arq.stem
+        if pid.lower() in vistos:
+            AVISOS.append(f"duas fichas com o mesmo nome de arquivo: {'/'.join(rel)} e {vistos[pid.lower()]}. "
+                          "O id é o nome do arquivo; a segunda foi ignorada. Renomeie uma delas (com o ano no fim)")
+            continue
+        vistos[pid.lower()] = "/".join(rel)
         fm, corpo = frontmatter(ler(arq))
         sec = secoes(corpo)
-        pid = arq.stem
         lado = LADOS.get(rel[0], "outro")
         ramo = rel[1] if len(rel) > 2 else (rel[0] if lado == "hoje" else "")
         if lado == "hoje":
