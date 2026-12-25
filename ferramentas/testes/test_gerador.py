@@ -417,6 +417,32 @@ class Gravacao(Base):
         self.assertTrue((self.raiz / "dados" / "arvore.js").exists())
         self.assertTrue((self.raiz / "p" / "Zeca.html").exists())
 
+    def test_textos_longos_saem_do_nucleo(self):
+        r = self.rodar_main()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        nucleo = (self.raiz / "dados" / "arvore.js").read_text(encoding="utf-8")
+        textos = (self.raiz / "dados" / "textos.js").read_text(encoding="utf-8")
+        self.assertTrue(textos.splitlines()[1].startswith("window.ARVORE_TEXTOS={"))
+        d = json.loads(nucleo.splitlines()[1][len("window.ARVORE="):-1])
+        t = json.loads(textos.splitlines()[1][len("window.ARVORE_TEXTOS="):-1])
+        # no núcleo, só o título de cada página; o texto inteiro mora em textos.js
+        for chave, pg in d["paginas"].items():
+            self.assertNotIn("html", pg)
+            self.assertEqual(pg.get("titulo"), t[chave].get("titulo"))
+        self.assertIn("resolve_html", d)
+        self.assertEqual(len(d["textos_v"]), 8)
+
+    def test_separar_textos_guarda_titulo_e_lista_da_capa(self):
+        dados = {"pessoas": {}, "paginas": {
+            "historia": {"titulo": "História", "html": "<p>longo</p>"},
+            "falta": {"titulo": "Falta", "html": '<h2 id="o-que-uma-pessoa-da-familia-resolve">R</h2><p>x</p><ol><li>Um</li></ol><h2>Mais</h2><ol><li>Dois</li></ol>'},
+            "nomes": {}}}
+        nucleo, txt = g.separar_textos(dados)
+        self.assertEqual(nucleo["paginas"], {"historia": {"titulo": "História"}, "falta": {"titulo": "Falta"}, "nomes": {}})
+        self.assertEqual(nucleo["resolve_html"], "<ol><li>Um</li></ol>")
+        self.assertEqual(json.loads(txt), dados["paginas"])
+        self.assertIn("html", dados["paginas"]["historia"])  # o original fica inteiro (p/ e cartões usam)
+
     def test_dado_proibido_para_sem_gravar_nada(self):
         (self.raiz / "fotos").mkdir()
         (self.raiz / "fotos" / "fotos.json").write_text(

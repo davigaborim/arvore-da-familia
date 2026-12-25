@@ -12,6 +12,7 @@ Uso, da raiz do repositório:
 
 Sai:
     dados/arvore.js   os dados que o site lê (window.ARVORE = {...})
+    dados/textos.js   os textos longos das páginas de texto, baixados sob demanda
     p/<id>.html       uma página curta por pessoa, para o link mandado no
                       WhatsApp mostrar nome e datas na prévia
     img/og.jpg        a imagem do link do site, refeita quando os números da
@@ -991,6 +992,25 @@ def versao_arquivos(versao_dados: str) -> None:
             pag.write_text(h2, encoding="utf-8")
 
 
+def separar_textos(dados: dict) -> tuple[dict, str]:
+    """Tira do núcleo (dados/arvore.js) os textos longos das páginas de texto
+    (História, chegada, a vida de cada um, nomes, Fontes, O que falta), que
+    vão para dados/textos.js e só são baixados quando uma dessas páginas
+    abre. No núcleo ficam o título de cada página (para as abas), a lista
+    curta da capa ("o que uma pessoa da família resolve") e o ?v= dos textos.
+    Devolve o núcleo e o JSON dos textos."""
+    import hashlib
+    longos = dados.get("paginas", {})
+    txt = json.dumps(longos, ensure_ascii=False, separators=(",", ":"))
+    nucleo = dict(dados)
+    nucleo["paginas"] = {k: ({"titulo": v["titulo"]} if v.get("titulo") else {}) for k, v in longos.items()}
+    m = re.search(r'<h2 id="o-que-uma-pessoa-da-familia-resolve">[\s\S]*?(<ol>[\s\S]*?</ol>)',
+                  (longos.get("falta") or {}).get("html", ""))
+    nucleo["resolve_html"] = m.group(1) if m else ""
+    nucleo["textos_v"] = hashlib.sha1(txt.encode("utf-8")).hexdigest()[:8]
+    return nucleo, txt
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do cofrinho (o vault)")
@@ -1002,9 +1022,12 @@ def main():
 
     cfg = json.loads(ler(FERR / "config.json"))
     dados = montar(a.vault.resolve(), a.geocodificar)
-    txt = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
+    nucleo, txt_textos = separar_textos(dados)
+    txt = json.dumps(nucleo, ensure_ascii=False, separators=(",", ":"))
     arvore_js = ("// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
                  f"window.ARVORE={txt};\n")
+    textos_js = ("// Gerado por ferramentas/gerar_dados.py. Textos longos, baixados só nas páginas de texto.\n"
+                 f"window.ARVORE_TEXTOS={txt_textos};\n")
     site_url = cfg["site_url"].rstrip("/") + "/"
     # a capa também precisa do endereço completo da imagem de prévia
     idx = RAIZ / "index.html"
@@ -1023,7 +1046,7 @@ def main():
     # limpar_privado. Os JSON de fotos/ e ferramentas/ entram porque o Pages
     # publica o repositório inteiro: uma legenda com telefone em fotos.json
     # ficaria aberta no link direto do arquivo, mesmo limpa no arvore.js.
-    textos = {"dados/arvore.js": arvore_js, "index.html": h2}
+    textos = {"dados/arvore.js": arvore_js, "dados/textos.js": textos_js, "index.html": h2}
     textos.update({f"p/{pid}.html": c for pid, c in textos_paginas_pessoa(dados, site_url).items()})
     for arq in [*sorted((RAIZ / "fotos").glob("*.json")), *sorted(FERR.glob("*.json"))]:
         nome_arq = arq.relative_to(RAIZ).as_posix() if arq.is_relative_to(RAIZ) else f"{arq.parent.name}/{arq.name}"
@@ -1043,6 +1066,7 @@ def main():
 
     (RAIZ / "dados").mkdir(exist_ok=True)
     (RAIZ / "dados" / "arvore.js").write_text(arvore_js, encoding="utf-8")
+    (RAIZ / "dados" / "textos.js").write_text(textos_js, encoding="utf-8")
     if a.cartoes:
         sys.path.insert(0, str(FERR))
         import cartoes

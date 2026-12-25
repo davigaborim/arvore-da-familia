@@ -76,8 +76,7 @@
     titulo("");
     const chegadas = D.chegadas.slice().sort((a, b) => (a.anos[0] || 0) - (b.anos[0] || 0));
     const anosC = chegadas.flatMap((c) => c.anos);
-    const fhtml = D.paginas.falta?.html || "";
-    const resolve = (fhtml.match(/<h2 id="o-que-uma-pessoa-da-familia-resolve">[\s\S]*?(<ol>[\s\S]*?<\/ol>)/) || [])[1] || "";
+    const resolve = D.resolve_html || "";
     main.innerHTML = `
     <section class="abertura"><div class="miolo">
       <div>
@@ -446,8 +445,31 @@
   }
 
   /* ---------- textos longos ---------- */
+  // Os textos longos ficam em dados/textos.js, baixado só quando uma página de
+  // texto abre: a capa, a árvore e o perfil carregam só o núcleo. É um
+  // <script> e não fetch para abrir também direto do disco (file://).
+  let pedidoTextos = null;
+  function comTextos(desenha) {
+    if (D.textosProntos) return desenha();
+    const hash = location.hash;
+    main.innerHTML = `<section class="pagina"><div class="miolo"><p class="sub" role="status">Carregando o texto.</p></div></section>`;
+    if (!pedidoTextos) {
+      pedidoTextos = new Promise((ok, falhou) => {
+        const base = document.querySelector('script[src*="dados/arvore.js"]');
+        const s = document.createElement("script");
+        s.src = (base ? base.src : "dados/arvore.js").replace(/arvore\.js(\?[^#]*)?$/, `textos.js?v=${D.textos_v || ""}`);
+        s.onload = () => { Object.assign(D.paginas, window.ARVORE_TEXTOS || {}); D.textosProntos = true; ok(); };
+        s.onerror = () => { pedidoTextos = null; s.remove(); falhou(); };
+        document.head.appendChild(s);
+      });
+    }
+    pedidoTextos.then(() => { if (location.hash === hash) desenha(); }, () => {
+      if (location.hash === hash) main.innerHTML = `<section class="pagina"><div class="miolo"><p class="sub" role="status">O texto não carregou, provavelmente por falta de internet. Abra a página de novo para tentar outra vez.</p></div></section>`;
+    });
+  }
   const ABAS = [["historia", ""], ["chegada", "chegada"], ["vidas", "vidas"], ["nomes", "nomes"]];
   function historia(sub, ancora) {
+    if (!D.textosProntos) return comTextos(() => historia(sub, ancora));
     const chave = ABAS.find(([, s]) => s === (sub || ""))?.[0] || "historia";
     const pg = D.paginas[chave];
     if (!pg || !pg.html) return naoAchou();
@@ -460,6 +482,7 @@
     if (ancora) setTimeout(() => document.getElementById(ancora)?.scrollIntoView(), 30);
   }
   function fontes() {
+    if (!D.textosProntos) return comTextos(fontes);
     const pg = D.paginas.fontes;
     titulo("Fontes");
     main.innerHTML = `<section class="pagina"><div class="miolo">
@@ -479,6 +502,7 @@
     });
   }
   function falta() {
+    if (!D.textosProntos) return comTextos(falta);
     const pg = D.paginas.falta;
     titulo("O que falta descobrir");
     main.innerHTML = `<section class="pagina"><div class="miolo">
