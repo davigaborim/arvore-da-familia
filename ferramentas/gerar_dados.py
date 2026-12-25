@@ -726,10 +726,41 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         for k in ("nome", "texto"):
             r[k] = limpar_privado(r[k], f"ramo {r['pasta']} (ferramentas/ramos.json)")
 
-    # fotos
+    # ids antigos que mudaram (ferramentas/apelidos.json): o link velho continua abrindo
+    apelidos = {}
+    arq_ap = FERR / "apelidos.json"
+    if arq_ap.exists():
+        brutos = {v: n for v, n in json.loads(ler(arq_ap)).items() if not v.startswith("_")}
+        for velho, novo in brutos.items():
+            # ficha renomeada duas vezes (A -> B e depois B -> C): A vai direto para C
+            passou = {velho}
+            while novo not in ids and novo in brutos and novo not in passou:
+                passou.add(novo)
+                novo = brutos[novo]
+            if not re.fullmatch(r"[\w-][\w.-]*", velho):
+                # o id antigo vira nome de arquivo em p/: "../index" escreveria fora da pasta
+                AVISOS.append(f"apelidos.json: {velho!r} não serve de id (só letras, números, hífen e ponto); ignorado")
+            elif novo not in ids:
+                AVISOS.append(f"apelidos.json: {velho} aponta para {brutos[velho]}, que não existe")
+            elif velho in ids:
+                AVISOS.append(f"apelidos.json: {velho} voltou a existir como ficha; o apelido foi ignorado")
+            else:
+                apelidos[velho] = novo
+
+    # fotos: quem teve a ficha renomeada segue pelo apelido; id que não existe avisa
     fotos_arq = RAIZ / "fotos" / "fotos.json"
-    fotos = json.loads(ler(fotos_arq)) if fotos_arq.exists() else []
-    fotos = [f for f in fotos if all(pid in ids for pid in f.get("pessoas", []))]
+    fotos = []
+    for f in (json.loads(ler(fotos_arq)) if fotos_arq.exists() else []):
+        quem = [apelidos.get(pid, pid) for pid in f.get("pessoas", [])]
+        fora = [pid for pid in quem if pid not in ids]
+        if fora:
+            AVISOS.append(f"fotos.json: a foto {f.get('arquivo', '?')} cita {', '.join(fora)}, que não existe "
+                          "(ficha renomeada? ponha em ferramentas/apelidos.json); a foto ficou fora do site")
+            continue
+        f["pessoas"] = quem
+        if f.get("retrato"):
+            f["retrato"] = apelidos.get(f["retrato"], f["retrato"])
+        fotos.append(f)
     for f in fotos:
         for k in ("legenda", "credito", "ano"):
             if isinstance(f.get(k), str) and f[k]:
@@ -795,27 +826,6 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         "mais_antigo": min(anos) if anos else None,
         "paises": sorted({g["pais"] for g in lugares.values()}),
     }
-
-    # ids antigos que mudaram (ferramentas/apelidos.json): o link velho continua abrindo
-    apelidos = {}
-    arq_ap = FERR / "apelidos.json"
-    if arq_ap.exists():
-        brutos = {v: n for v, n in json.loads(ler(arq_ap)).items() if not v.startswith("_")}
-        for velho, novo in brutos.items():
-            # ficha renomeada duas vezes (A -> B e depois B -> C): A vai direto para C
-            passou = {velho}
-            while novo not in ids and novo in brutos and novo not in passou:
-                passou.add(novo)
-                novo = brutos[novo]
-            if not re.fullmatch(r"[\w-][\w.-]*", velho):
-                # o id antigo vira nome de arquivo em p/: "../index" escreveria fora da pasta
-                AVISOS.append(f"apelidos.json: {velho!r} não serve de id (só letras, números, hífen e ponto); ignorado")
-            elif novo not in ids:
-                AVISOS.append(f"apelidos.json: {velho} aponta para {brutos[velho]}, que não existe")
-            elif velho in ids:
-                AVISOS.append(f"apelidos.json: {velho} voltou a existir como ficha; o apelido foi ignorado")
-            else:
-                apelidos[velho] = novo
 
     return {
         "gerado": date.today().isoformat(),

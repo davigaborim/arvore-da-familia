@@ -252,6 +252,18 @@ class Apelidos(Base):
         self.assertTrue(self.avisos("Sumiu aponta para Ninguem"))
         self.assertTrue(self.avisos("Volta-1 aponta para Volta-2"))
 
+    def test_foto_de_ficha_renomeada_segue_o_apelido(self):
+        self.apelidos({"Zeca-Antigo": "Zeca"})
+        (self.raiz / "fotos").mkdir()
+        (self.raiz / "fotos" / "fotos.json").write_text(json.dumps([
+            {"arquivo": "Zeca-Antigo-1", "pessoas": ["Zeca-Antigo"], "retrato": "Zeca-Antigo", "legenda": "Zeca"},
+            {"arquivo": "Ninguem-1", "pessoas": ["Ninguem"], "legenda": "?"},
+        ]), encoding="utf-8")
+        d = self.montar(BASICO)
+        self.assertEqual([(f["arquivo"], f["pessoas"], f.get("retrato")) for f in d["fotos"]],
+                         [("Zeca-Antigo-1", ["Zeca"], "Zeca")])
+        self.assertTrue(self.avisos("a foto Ninguem-1 cita Ninguem"))
+
     def test_pagina_curta_do_id_antigo_vai_para_o_novo(self):
         self.apelidos({"Zeca-Antigo": "Zeca"})
         d = self.montar(BASICO)
