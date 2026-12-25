@@ -19,7 +19,9 @@ Faz, nesta ordem:
   7. roda o gerador (ferramentas/gerar_dados.py), que também põe o ?v= do
      css/direcao.css no index.html e refaz o img/og.jpg se os números
      tiverem mudado desde a prévia;
-  8. apaga a pasta previa/ e este comando, que só serve uma vez.
+  8. apaga a pasta previa/ e este comando, que só serve uma vez. Com
+     --manter-previa, os dois ficam: as três prévias continuam abrindo em
+     previa/ e dá para rodar de novo com outra letra.
 
 Tudo o que muda é calculado antes de gravar: se faltar alguma peça na prévia
 ou no index.html, nada é escrito. Se o gerador parar, a pasta previa/ fica,
@@ -153,12 +155,13 @@ def novo_paginas(js: str) -> tuple[str, str]:
     return js[:m.start()] + m.group(1) + '"tempo"' + js[m.end():], "A Árvore passou a abrir na Linha do tempo (js/paginas.js)."
 
 
-def novo_leia_me(t: str, letra: str, hoje: date) -> tuple[str, list[str]]:
+def novo_leia_me(t: str, letra: str, hoje: date, manter_previa: bool = False) -> tuple[str, list[str]]:
     avisos = []
-    t2 = re.sub(r"<!-- previa:inicio[\s\S]*?<!-- previa:fim -->\n?", "", t)
-    if t2 == t:
-        avisos.append("AVISO: o LEIA-ME não tinha o trecho das prévias marcado; ficou como estava.")
-    t = t2
+    if not manter_previa:
+        t2 = re.sub(r"<!-- previa:inicio[\s\S]*?<!-- previa:fim -->\n?", "", t)
+        if t2 == t:
+            avisos.append("AVISO: o LEIA-ME não tinha o trecho das prévias marcado; ficou como estava.")
+        t = t2
     d = DIRECOES[letra]
     bloco = (f"- Direção escolhida: **{letra.upper()}, {d['nome']}**, aplicada em "
              f"{hoje.strftime('%d/%m/%Y')}.\n  {d['decisao']}\n"
@@ -170,15 +173,17 @@ def novo_leia_me(t: str, letra: str, hoje: date) -> tuple[str, list[str]]:
     if t2 == t:
         avisos.append("AVISO: o LEIA-ME não tinha o trecho do visual marcado; a direção não foi registrada lá.")
     t = t2
-    linhas = [ln for ln in t.split("\n") if not ln.startswith(("previa/", "ferramentas/escolher_direcao.py"))]
-    t = "\n".join(linhas)
+    if not manter_previa:
+        linhas = [ln for ln in t.split("\n") if not ln.startswith(("previa/", "ferramentas/escolher_direcao.py"))]
+        t = "\n".join(linhas)
     t = t.replace("css/site.css          todo o visual (claro e escuro)",
                   "css/site.css          visual de base (claro e escuro)")
     if "css/direcao.css " not in t:
         t = t.replace("css/site.css          visual de base (claro e escuro)\n",
                       "css/site.css          visual de base (claro e escuro)\n"
                       "css/direcao.css       visual da direção escolhida, carregado depois do site.css\n")
-    t = t.replace(" (e nas prévias)", "")
+    if not manter_previa:
+        t = t.replace(" (e nas prévias)", "")
     return t, avisos
 
 
@@ -201,7 +206,7 @@ def git_avisos(raiz: Path) -> list[str]:
 
 
 def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = None,
-            hoje: date | None = None) -> list[str]:
+            hoje: date | None = None, manter_previa: bool = False) -> list[str]:
     """Aplica a direção `letra` ao site em `raiz`. Devolve as mensagens."""
     letra = letra.lower()
     if letra not in DIRECOES:
@@ -229,7 +234,7 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
         novos[raiz / "js" / "paginas.js"] = js
         msgs.append(msg)
     if (raiz / "LEIA-ME.md").is_file():
-        leia, av = novo_leia_me(ler(raiz / "LEIA-ME.md"), letra, hoje)
+        leia, av = novo_leia_me(ler(raiz / "LEIA-ME.md"), letra, hoje, manter_previa)
         novos[raiz / "LEIA-ME.md"] = leia
         msgs += av
     novos[raiz / "css" / "direcao.css"] = css_novo
@@ -253,10 +258,13 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
         if r.returncode != 0:
             raise Falha("o gerador parou (veja acima). A pasta previa/ ficou; corrija e rode de novo.")
 
-    shutil.rmtree(raiz / "previa")
-    for arq in (raiz / "ferramentas" / "escolher_direcao.py",
-                raiz / "ferramentas" / "testes" / "test_escolher_direcao.py"):
-        arq.unlink(missing_ok=True)
+    if manter_previa:
+        msgs.append("As prévias ficaram em previa/ (--manter-previa).")
+    else:
+        shutil.rmtree(raiz / "previa")
+        for arq in (raiz / "ferramentas" / "escolher_direcao.py",
+                    raiz / "ferramentas" / "testes" / "test_escolher_direcao.py"):
+            arq.unlink(missing_ok=True)
     msgs.append(f"Direção {letra.upper()} ({DIRECOES[letra]['nome']}) aplicada. Nada foi publicado.")
     return msgs
 
@@ -265,10 +273,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("direcao", choices=["a", "b", "c", "A", "B", "C"], help="a (Catálogo), b (Atlas) ou c (Explorador)")
     ap.add_argument("--vault", type=Path, help="pasta do cofrinho para o gerador (padrão: a do gerador)")
+    ap.add_argument("--manter-previa", action="store_true",
+                    help="não apaga previa/ nem este comando (as três prévias seguem no ar)")
     a = ap.parse_args()
     letra = a.direcao.lower()
     try:
-        msgs = aplicar(RAIZ, letra, vault=a.vault)
+        msgs = aplicar(RAIZ, letra, vault=a.vault, manter_previa=a.manter_previa)
     except Falha as e:
         sys.exit(f"Parei: {e}")
     for m in msgs:

@@ -111,6 +111,20 @@ class EscolherDirecao(unittest.TestCase):
             self.aplicar("c")
         self.assertIn('data-direcao="a"', self.ler("index.html"))
 
+    def test_manter_previa_deixa_trocar_depois(self):
+        msgs = ed.aplicar(self.raiz, "b", gerar=False, hoje=HOJE, manter_previa=True)
+        self.assertIn("As prévias ficaram em previa/ (--manter-previa).", msgs)
+        self.assertTrue((self.raiz / "previa" / "a" / "estilo.css").is_file())
+        self.assertIn('data-direcao="b"', self.ler("index.html"))
+        self.assertIn("Direção escolhida: **B, Atlas**", self.ler("LEIA-ME.md"))
+        # e dá para rodar de novo com outra letra, sem duplicar o css/direcao.css
+        ed.aplicar(self.raiz, "a", gerar=False, hoje=HOJE)
+        h = self.ler("index.html")
+        self.assertIn('data-direcao="a"', h)
+        self.assertEqual(h.count('href="css/direcao.css'), 1)
+        self.assertTrue(self.ler("css/direcao.css").startswith("/* Direção A (Catálogo)"))
+        self.assertFalse((self.raiz / "previa").exists())
+
     def test_peca_faltando_nao_grava_nada(self):
         idx = self.raiz / "index.html"
         h = re.sub(r'<meta name="theme-color" content="[^"]*">\n', "", self.ler("index.html"))
