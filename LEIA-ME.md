@@ -292,6 +292,30 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
 - Sem eyebrow acima de título, sem animação de entrada, menu só com páginas,
   cantos redondos, claro e escuro, zero emoji.
 
+## Acessibilidade
+
+Conferida em 25/12/2026 nas três prévias, em 390 px e em 1440 px, no claro e
+no escuro, com o axe e o Lighthouse. O que o código garante e não pode se
+perder numa mudança:
+
+- Foco visível em tudo que recebe Tab. Regra de direção que usa `outline`
+  como enfeite (o filete do cartão da B) precisa de um `:focus-visible`
+  próprio depois dela, e o anel tem de dar 3:1 com o fundo nos dois temas
+  (na C, a variável `--foco`).
+- O leque é uma parada só do Tab. As setas andam dentro dele: para cima os
+  pais, para baixo o filho, para os lados a mesma geração, Home volta ao
+  centro e Enter abre a pessoa.
+- O nome dentro de cada setor do leque tem 4,5:1 com a cor do setor: o
+  `js/arvore.js` escolhe entre branco e tinta e, se nenhum passa, puxa a
+  tinta mais escura do tema para o preto.
+- Menu, busca de tela cheia e visor de foto deixam o resto da página `inert`
+  enquanto estão abertos.
+- Os botões de ícone do topo têm 44 px de área de toque mesmo quando o flex
+  os encolhe (`.topo .ico::before`).
+- O rodapé nasce com `hidden` e o `rota()` o mostra depois de montar a
+  página; sem isso ele aparecia no meio da tela e pulava para o fim (CLS).
+- Na Árvore, o h1 sai só da tela no celular, nunca com `display: none`.
+
 ## Publicar
 
 O site está no ar desde 24/12/2026 em
