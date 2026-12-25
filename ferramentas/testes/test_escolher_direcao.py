@@ -36,12 +36,17 @@ class EscolherDirecao(unittest.TestCase):
             shutil.copy(REPO / rel, self.raiz / rel)
         for x in "abc":
             (self.raiz / "previa" / x).mkdir(parents=True)
-            for nome in ("index.html", "estilo.css"):
+            for nome in ("index.html", "estilo.css", "og.jpg"):
                 shutil.copy(REPO / "previa" / x / nome, self.raiz / "previa" / x / nome)
+        (self.raiz / "img").mkdir()
+        (self.raiz / "img" / "og.jpg").write_bytes(b"imagem antiga")
         (self.raiz / "previa" / "index.html").write_text("comparação", encoding="utf-8")
 
     def ler(self, rel):
         return (self.raiz / rel).read_text(encoding="utf-8")
+
+    def ler_bytes(self, rel):
+        return (self.raiz / rel).read_bytes()
 
     def aplicar(self, letra):
         return ed.aplicar(self.raiz, letra, gerar=False, hoje=HOJE)
@@ -74,6 +79,9 @@ class EscolherDirecao(unittest.TestCase):
         self.assertIn("background:#efe3c8", e404)
         self.assertIn("EB Garamond", e404)
         self.assertNotIn("#eef1ec", e404)
+
+        # a imagem do link da direção B vira a do site
+        self.assertEqual(self.ler_bytes("img/og.jpg"), (REPO / "previa" / "b" / "og.jpg").read_bytes())
 
         self.assertFalse((self.raiz / "previa").exists())
 
@@ -113,6 +121,7 @@ class EscolherDirecao(unittest.TestCase):
         self.assertEqual(self.ler("index.html"), h)
         self.assertEqual(self.ler("LEIA-ME.md"), leia)
         self.assertFalse((self.raiz / "css" / "direcao.css").exists())
+        self.assertEqual(self.ler_bytes("img/og.jpg"), b"imagem antiga")
         self.assertTrue((self.raiz / "previa" / "b" / "estilo.css").is_file())
 
     def test_arvore_abre_na_linha_do_tempo(self):
@@ -123,6 +132,12 @@ class EscolherDirecao(unittest.TestCase):
         msgs = self.aplicar("a")
         self.assertIn('? partes[0] : "tempo"', js.read_text(encoding="utf-8"))
         self.assertTrue(any("passou a abrir na Linha do tempo" in m for m in msgs))
+
+    def test_sem_og_da_previa_avisa(self):
+        (self.raiz / "previa" / "c" / "og.jpg").unlink()
+        msgs = self.aplicar("c")
+        self.assertTrue(any("não há previa/c/og.jpg" in m for m in msgs))
+        self.assertEqual(self.ler_bytes("img/og.jpg"), b"imagem antiga")
 
     def test_letra_errada(self):
         with self.assertRaisesRegex(ed.Falha, "desconhecida"):

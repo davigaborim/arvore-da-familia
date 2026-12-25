@@ -12,11 +12,14 @@ Faz, nesta ordem:
      css/direcao.css depois do css/site.css;
   3. confere que a Árvore abre na Linha do tempo (js/paginas.js);
   4. passa as cores e as letras da direção para a 404.html;
-  5. tira do LEIA-ME o que só vale enquanto há prévias e registra a direção
+  5. copia previa/<x>/og.jpg, a imagem do link no visual da direção, para
+     img/og.jpg;
+  6. tira do LEIA-ME o que só vale enquanto há prévias e registra a direção
      em "Decisões de visual";
-  6. roda o gerador (ferramentas/gerar_dados.py), que também põe o ?v= do
-     css/direcao.css no index.html;
-  7. apaga a pasta previa/ e este comando, que só serve uma vez.
+  7. roda o gerador (ferramentas/gerar_dados.py), que também põe o ?v= do
+     css/direcao.css no index.html e refaz o img/og.jpg se os números
+     tiverem mudado desde a prévia;
+  8. apaga a pasta previa/ e este comando, que só serve uma vez.
 
 Tudo o que muda é calculado antes de gravar: se faltar alguma peça na prévia
 ou no index.html, nada é escrito. Se o gerador parar, a pasta previa/ fica,
@@ -235,6 +238,12 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
     for arq, texto in novos.items():
         if not arq.is_file() or ler(arq) != texto:
             arq.write_text(texto, encoding="utf-8")
+    # a imagem do link no visual da direção; o gerador a refaz se os números mudaram
+    if (pasta / "og.jpg").is_file():
+        (raiz / "img").mkdir(exist_ok=True)
+        shutil.copyfile(pasta / "og.jpg", raiz / "img" / "og.jpg")
+    else:
+        msgs.append(f"AVISO: não há previa/{letra}/og.jpg; o gerador refaz img/og.jpg na direção nova.")
 
     if gerar:
         cmd = [sys.executable, str(raiz / "ferramentas" / "gerar_dados.py")]
@@ -266,8 +275,8 @@ def main():
         print(m)
     nome = DIRECOES[letra]["nome"]
     print(f"""
-Mudaram index.html, 404.html, js/paginas.js (se precisou), LEIA-ME.md, css/direcao.css (novo),
-dados/arvore.js e p/ (gerador). Saíram previa/ e este comando.
+Mudaram index.html, 404.html, img/og.jpg, js/paginas.js (se precisou), LEIA-ME.md,
+css/direcao.css (novo), dados/arvore.js e p/ (gerador). Saíram previa/ e este comando.
 
 Próximos passos:
   1. python -m http.server 8812 e abrir http://localhost:8812/ no computador e no celular

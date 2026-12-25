@@ -33,7 +33,8 @@ Sem internet e sem o vault: cada teste monta um vault pequeno numa pasta
 temporária. Cobrem a peneira de dados pessoais (e as datas que ela não pode
 comer), a chance conferida à mão (e a do `js/linha.js`, se houver `node`),
 os apelidos, o escape do HTML, a ficha mal formada e a saída igual de uma
-rodada para outra.
+rodada para outra. `test_og.py` confere quando a imagem do link é refeita e,
+se houver Edge ou Chrome, fotografa a capa de verdade (uns dez segundos).
 
 ## Linha do tempo, mapa do caminho e chance (`js/linha.js`)
 
@@ -82,10 +83,13 @@ O comando, nesta ordem:
   depois do `css/site.css`;
 - confere que a Árvore abre na Linha do tempo (`js/paginas.js`);
 - passa as cores e as letras da direção para a `404.html`;
+- copia `previa/<x>/og.jpg`, a imagem do link no visual da direção, para
+  `img/og.jpg`;
 - tira do LEIA-ME o que só vale enquanto há prévias e registra a direção em
   "Decisões de visual";
 - roda o gerador, com o vault do disco ou o `--vault` que receber (o `?v=`
-  do CSS novo sai certo);
+  do CSS novo sai certo, e o `img/og.jpg` é refeito se os números mudaram
+  desde a prévia);
 - apaga a pasta `previa/` e o próprio comando, que só serve uma vez.
 
 Não faz commit nem push. Para desfazer antes do commit:
@@ -99,7 +103,9 @@ Cada prévia é o mesmo site com outra casca: `previa/<x>/index.html` carrega
 `../../css/site.css`, o `estilo.css` da pasta e os mesmos JS da raiz
 (`window.BASE = "../../"` acerta o caminho das fotos e de `p/`). Para abrir:
 `python -m http.server 8812` na raiz e `http://localhost:8812/previa/a/`.
-As miniaturas da página de comparação ficam em `previa/miniaturas/`.
+As miniaturas da página de comparação ficam em `previa/miniaturas/`, e a
+imagem do link de cada direção em `previa/<x>/og.jpg` (o gerador a mantém
+com os números em dia, como a da raiz).
 <!-- previa:fim -->
 
 ## De onde vêm os dados
@@ -128,7 +134,9 @@ O GEDCOM fica como exportação para outros programas e não é lido.
 - `p/<id>.html`: uma página curta por pessoa, que só redireciona para
   `#/pessoa/<id>`. Existe para o link mandado no WhatsApp mostrar o nome, as
   datas e o retrato na prévia;
-- as tags `og:` do `index.html`, com o endereço de `ferramentas/config.json`.
+- as tags `og:` do `index.html`, com o endereço de `ferramentas/config.json`;
+- `img/og.jpg`, a imagem do link do site, quando os números da capa mudam
+  (veja "Imagem do link do site").
 
 Nada disso se edita à mão: muda a ficha e roda o gerador.
 
@@ -165,6 +173,22 @@ Nada disso se edita à mão: muda a ficha e roda o gerador.
 Graus de certeza que o site entende (no frontmatter e nos elos): `confirmado`
 (ou "confirmado por registro"), `provável`, `hipótese` (ou "só hipótese"),
 `confirmado pela família` e `contado por ...`.
+
+## Imagem do link do site (`img/og.jpg`)
+
+É a imagem que aparece quando o endereço do site é colado no WhatsApp: a
+própria capa em 1200 × 630 (título, o resumo com os números, a barra de
+certeza e o leque), sem o topo e sem os botões. `ferramentas/og.py` abre a
+capa no Edge ou no Chrome sem janela, com um perfil temporário, e grava o JPG.
+Os números vêm do `dados/arvore.js`, pelo mesmo JS da capa.
+
+O gerador chama o `og.py` no fim de cada rodada. O JPG guarda no comentário a
+direção visual e os números que mostra, e só é refeito quando um dos dois
+muda (uns dez segundos). `--og` refaz mesmo assim (por exemplo, depois de
+mexer no CSS da capa) e `--sem-og` não mexe na imagem. Sem Edge, Chrome ou
+Pillow, o gerador avisa e deixa a imagem como está; o caminho de outro
+navegador vai em `ARVORE_NAVEGADOR`. À mão: `python ferramentas/og.py`
+(`--forcar` refaz tudo).
 
 ## Imagem de prévia por pessoa (opcional)
 
@@ -233,8 +257,8 @@ js/paginas.js         rotas (#/...) e páginas
 dados/arvore.js       GERADO
 p/*.html              GERADO
 fotos/                imagens otimizadas + fotos.json
-img/                  favicon e imagem de prévia (og.jpg)
-ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json, apelidos.json
+img/                  favicon e imagem do link (og.jpg, refeita pelo gerador)
+ferramentas/          gerar_dados.py, og.py, adicionar_foto.py, config.json, ramos.json, lugares.json, apelidos.json
 ferramentas/testes/   testes do gerador (unittest)
 previa/a, b, c        prévias dos três visuais (casca + estilo.css)
 previa/index.html     as três lado a lado, com as miniaturas de previa/miniaturas/

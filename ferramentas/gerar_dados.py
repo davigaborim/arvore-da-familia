@@ -8,11 +8,14 @@ Uso, da raiz do repositório:
     python ferramentas/gerar_dados.py                 # gera dados/arvore.js e p/*.html
     python ferramentas/gerar_dados.py --geocodificar  # também busca coordenadas dos lugares novos
     python ferramentas/gerar_dados.py --vault "C:/caminho/do/cofrinho"
+    python ferramentas/gerar_dados.py --og            # refaz img/og.jpg mesmo sem mudança nos números
 
 Sai:
     dados/arvore.js   os dados que o site lê (window.ARVORE = {...})
     p/<id>.html       uma página curta por pessoa, para o link mandado no
                       WhatsApp mostrar nome e datas na prévia
+    img/og.jpg        a imagem do link do site, refeita quando os números da
+                      capa mudam (ferramentas/og.py; precisa do Edge ou do Chrome)
 """
 from __future__ import annotations
 
@@ -993,6 +996,8 @@ def main():
     ap.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do cofrinho (o vault)")
     ap.add_argument("--geocodificar", action="store_true", help="busca no OpenStreetMap as coordenadas que faltam")
     ap.add_argument("--cartoes", action="store_true", help="desenha a imagem de prévia de cada pessoa (img/p/<id>.png, precisa do Pillow)")
+    ap.add_argument("--og", action="store_true", help="refaz img/og.jpg (e o das prévias) mesmo sem mudança nos números")
+    ap.add_argument("--sem-og", action="store_true", help="não mexe em img/og.jpg")
     a = ap.parse_args()
 
     cfg = json.loads(ler(FERR / "config.json"))
@@ -1048,6 +1053,14 @@ def main():
         idx.write_text(h2, encoding="utf-8")
     versao_arquivos(versao)
 
+    # a imagem do link (img/og.jpg) acompanha os números da capa: só é
+    # refeita quando eles ou a direção visual mudam (ferramentas/og.py)
+    og_msgs = []
+    if not a.sem_og:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import og
+        og_msgs = og.atualizar(RAIZ, dados["stats"], forcar=a.og)
+
     s = dados["stats"]
     sem_geo = sorted(g["nome"] for g in dados["lugares"] if not g["geo"])
     print(f"Pronto: {len(dados['pessoas'])} pessoas ({s['antepassados']} antepassados, {s['parentes']} parentes), "
@@ -1057,6 +1070,8 @@ def main():
     if sem_geo:
         print(f"{len(sem_geo)} lugares fora do mapa: {', '.join(sem_geo)}. Lugar novo: rode com --geocodificar. "
               "Para corrigir um ponto, edite ferramentas/lugares.json ([lat, lon] ou null).")
+    for m in og_msgs:
+        print(m)
     for av in AVISOS:
         print("AVISO:", av)
 
