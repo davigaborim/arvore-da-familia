@@ -515,7 +515,9 @@
       if (!document.body.contains(caixa)) return;
       caixa.innerHTML = "";
       const escuro = document.documentElement.dataset.tema === "escuro";
-      const mapa = L.map(caixa, { scrollWheelZoom: false, worldCopyJump: true });
+      // os botões de zoom do Leaflet vêm com "Zoom in" e "Zoom out" (nome e dica) em inglês
+      const mapa = L.map(caixa, { scrollWheelZoom: false, worldCopyJump: true, zoomControl: false });
+      L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18, className: escuro ? "mapa-escuro" : "mapa-claro",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
