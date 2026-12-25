@@ -799,14 +799,18 @@ def montar(vault: Path, geocodificar: bool) -> dict:
     apelidos = {}
     arq_ap = FERR / "apelidos.json"
     if arq_ap.exists():
-        for velho, novo in json.loads(ler(arq_ap)).items():
-            if velho.startswith("_"):
-                continue
+        brutos = {v: n for v, n in json.loads(ler(arq_ap)).items() if not v.startswith("_")}
+        for velho, novo in brutos.items():
+            # ficha renomeada duas vezes (A -> B e depois B -> C): A vai direto para C
+            passou = {velho}
+            while novo not in ids and novo in brutos and novo not in passou:
+                passou.add(novo)
+                novo = brutos[novo]
             if not re.fullmatch(r"[\w-][\w.-]*", velho):
                 # o id antigo vira nome de arquivo em p/: "../index" escreveria fora da pasta
                 AVISOS.append(f"apelidos.json: {velho!r} não serve de id (só letras, números, hífen e ponto); ignorado")
             elif novo not in ids:
-                AVISOS.append(f"apelidos.json: {velho} aponta para {novo}, que não existe")
+                AVISOS.append(f"apelidos.json: {velho} aponta para {brutos[velho]}, que não existe")
             elif velho in ids:
                 AVISOS.append(f"apelidos.json: {velho} voltou a existir como ficha; o apelido foi ignorado")
             else:
