@@ -23,6 +23,18 @@ dentro, por exemplo a exportada com `git archive origin/main Areas/Family-Tree-D
 e abrir `http://localhost:8812/`. Também dá para abrir o `index.html` direto
 (duplo clique): tudo funciona menos o mapa, que precisa de internet.
 
+## Testes do gerador
+
+```
+python -m unittest discover -s ferramentas/testes -v
+```
+
+Sem internet e sem o vault: cada teste monta um vault pequeno numa pasta
+temporária. Cobrem a peneira de dados pessoais (e as datas que ela não pode
+comer), a chance conferida à mão (e a do `js/linha.js`, se houver `node`),
+os apelidos, o escape do HTML, a ficha mal formada e a saída igual de uma
+rodada para outra.
+
 ## Linha do tempo, mapa do caminho e chance (`js/linha.js`)
 
 - **Linha do tempo** (`#/arvore/tempo/<id>`): cada pessoa é uma bolinha no
@@ -180,6 +192,7 @@ p/*.html              GERADO
 fotos/                imagens otimizadas + fotos.json
 img/                  favicon e imagem de prévia (og.jpg)
 ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json, apelidos.json
+ferramentas/testes/   testes do gerador (unittest)
 previa/a, b, c        prévias dos três visuais (casca + estilo.css)
 ```
 
