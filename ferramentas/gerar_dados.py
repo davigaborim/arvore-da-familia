@@ -952,7 +952,9 @@ def versao_arquivos(versao_dados: str) -> None:
                 return f'{attr}="{cam}?v={versao_dados}"'
             if not arq.is_file():
                 return m.group(0)
-            v = hashlib.sha1(arq.read_bytes()).hexdigest()[:8]
+            # resumo com fim de linha LF, o que o git guarda: no Windows o arquivo
+            # está com CRLF, no Linux com LF, e o ?v= mudaria só por isso
+            v = hashlib.sha1(arq.read_bytes().replace(b"\r\n", b"\n")).hexdigest()[:8]
             return f'{attr}="{cam}?v={v}"'
         h2 = re.sub(r'(src|href)="((?:\.\./)*(?:js|css|dados)/[\w.-]+\.(?:js|css)|estilo\.css)(?:\?v=[^"]*)?"', troca, h)
         if h2 != h:
