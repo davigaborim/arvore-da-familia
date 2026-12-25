@@ -446,7 +446,8 @@ a.pessoa-linha:hover { background: var(--folha-2); color: inherit; }
     position: fixed; left: 0; right: 0; bottom: 0; width: auto; max-height: 52dvh; z-index: 30; border-left: 0;
     border-top: 1px solid var(--linha); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 30px -10px #0005;
   }
-  .barra-arvore h1 { display: none; }
+  /* some da tela, mas continua sendo o título da página para o leitor de tela */
+  .barra-arvore h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .seg button { padding: 4px 11px; }
 }
 
