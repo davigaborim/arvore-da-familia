@@ -37,6 +37,19 @@ PASTA_ARVORE = Path("Areas") / "Family-Tree-Davi"
 # Privacidade: nada disto pode ir para o site.
 # --------------------------------------------------------------------------
 NUM = r"(?:n[º°o.]*\s*)?"  # "nº 123", "no. 123"
+# Endereço: "Rua das Flores, 123", "Av. Paulista nº 1000" ou "Avenida Afonso
+# Pena 1500". Sem vírgula e sem "nº", o número tem de vir logo depois do nome
+# da rua, e o nome não pode passar por palavra de frase ("em", "quando",
+# "desde"...): "morava na rua das Parreiras em 1911" é um ano, não um número.
+_LOGRADOURO = r"\b(?:rua|avenida|av\.|alameda|travessa|praça|estrada|rodovia)\s+"
+_FRASE = (r"em|no|na|nos|nas|onde|quando|que|desde|até|ate|entre|com|por|para|pelo|pela|ao|aos|à|às|"
+          r"após|apos|ano|anos|era|foi|há|ha|depois|antes|cerca|volta|século|seculo|o|a|os|as|um|uma|"
+          r"se|já|ja|e|ou|mas|nem|como|lá|la")
+_PALAVRA = rf"(?!(?:{_FRASE})\b)[^\W\d_][\w'’-]*"
+RX_ENDERECO = re.compile(
+    rf"{_LOGRADOURO}[^,.;\n]{{2,60}},\s*{NUM}\d{{1,5}}\b"
+    rf"|{_LOGRADOURO}[^,.;\n]{{2,60}}?\s+n(?:[º°]|o\.|\.)\s*\d{{1,5}}\b"
+    rf"|{_LOGRADOURO}(?:(?:{_PALAVRA}|\d{{1,3}}º?)\s+){{0,7}}(?!d[aeo]s?\b){_PALAVRA}\s+\d{{1,5}}\b", re.I)
 PROIBIDO = [
     ("CPF", re.compile(r"\b\d{3}\.\d{3}\.\d{3}-\d{2}\b|\bCPF\b\s*:?\s*" + NUM + r"\d[\d.\-/ ]*\d", re.I)),
     ("RG", re.compile(r"\bRG\b\s*" + NUM + r"[\d.\-xX]{5,}|\b\d{1,2}\.\d{3}\.\d{3}-[\dxX]\b", re.I)),
@@ -47,8 +60,7 @@ PROIBIDO = [
     ("telefone", re.compile(r"\(\d{2}\)\s?9?\d{4}[\s-]?\d{4}|\b9\d{4}-\d{4}\b|\+\d{2}\s?\(?\d{2}\)?\s?\d{4,5}[\s-]?\d{4}"
                              r"|\+\d{2,3}(?:[\s.-]?\d){8,12}\b")),
     ("CEP", re.compile(r"\b\d{5}-\d{3}\b")),
-    ("endereço com número", re.compile(
-        r"\b(rua|avenida|av\.|alameda|travessa|praça|estrada|rodovia)\s+[^,.;\n]{2,60},?\s*(n[º°o.]*\s*)?\d{1,5}\b", re.I)),
+    ("endereço com número", RX_ENDERECO),
     ("passaporte", re.compile(r"\bpassaporte\b\s*(n[º°o.]*\s*)?[A-Z]{0,2}\d{5,}", re.I)),
 ]
 AVISOS: list[str] = []
