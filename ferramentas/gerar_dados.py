@@ -802,6 +802,9 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
         if o.get("par"):
             desc = (o["par"][0].upper() + o["par"][1:] + ". " + desc).strip(". ")
         img = f"{site_url}img/og.jpg"
+        alvo_id = destino.get(pid, pid)
+        if (RAIZ / "img" / "p" / f"{alvo_id}.png").exists():
+            img = f"{site_url}img/p/{urllib.parse.quote(alvo_id)}.png"
         if pid in retratos:
             img = f"{site_url}fotos/{retratos[pid]['arquivo']}-retrato.jpg"
         t = html.escape(o["n"])
@@ -852,6 +855,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--vault", type=Path, default=VAULT_PADRAO, help="pasta do cofrinho (o vault)")
     ap.add_argument("--geocodificar", action="store_true", help="busca no OpenStreetMap as coordenadas que faltam")
+    ap.add_argument("--cartoes", action="store_true", help="desenha a imagem de prévia de cada pessoa (img/p/<id>.png, precisa do Pillow)")
     a = ap.parse_args()
 
     cfg = json.loads(ler(FERR / "config.json"))
@@ -862,6 +866,11 @@ def main():
         "// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
         f"window.ARVORE={txt};\n", encoding="utf-8")
     site_url = cfg["site_url"].rstrip("/") + "/"
+    if a.cartoes:
+        sys.path.insert(0, str(FERR))
+        import cartoes
+        esc_, igu, tot = cartoes.gerar(dados, RAIZ / "img" / "p")
+        print(f"Cartões de prévia: {esc_} novos ou mudados, {igu} iguais, {tot / 1024 / 1024:.1f} MB no total em img/p/.")
     n = paginas_pessoa(dados, site_url)
     # a capa também precisa do endereço completo da imagem de prévia
     idx = RAIZ / "index.html"

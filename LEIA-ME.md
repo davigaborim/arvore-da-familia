@@ -110,6 +110,16 @@ Graus de certeza que o site entende (no frontmatter e nos elos): `confirmado`
 (ou "confirmado por registro"), `provável`, `hipótese` (ou "só hipótese"),
 `confirmado pela família` e `contado por ...`.
 
+## Imagem de prévia por pessoa (opcional)
+
+`python ferramentas/gerar_dados.py --cartoes` desenha, para cada pessoa, um
+cartão de 600 × 315 (nome, parentesco, datas, chance e o caminho até Davi) em
+`img/p/<id>.png`, e o `p/<id>.html` passa a usá-lo como imagem do link no
+WhatsApp. Não usa serviço externo (só o Pillow e uma fonte do sistema). Pesa
+uns 4,5 MB para as 545 pessoas e leva meio minuto; só reescreve o cartão que
+mudou, mas uma mudança de certeza perto de Davi muda a chance de muita gente
+de uma vez. Por isso fica desligado; quem tem retrato continua com o retrato.
+
 ## Acrescentar uma foto
 
 ```
