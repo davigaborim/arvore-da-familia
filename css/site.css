@@ -99,6 +99,10 @@ button, input, select { font: inherit; color: inherit; }
   border: 0; background: transparent; cursor: pointer; color: inherit;
 }
 .ico:hover { background: var(--folha-2); }
+/* no topo apertado o flex encolhe o botão para uns 32 px: o desenho fica
+   igual e a área de toque volta a ter 44 px de largura */
+.topo .ico { position: relative; }
+.topo .ico::before { content: ""; position: absolute; top: 0; bottom: 0; left: min(0px, (100% - 44px) / 2); right: min(0px, (100% - 44px) / 2); }
 
 /* ---------- topo ---------- */
 .topo {
