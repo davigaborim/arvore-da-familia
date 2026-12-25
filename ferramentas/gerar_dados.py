@@ -497,6 +497,13 @@ def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
                 p["elos"][m.group(1)] = nivel(val)
             elif rot.startswith("Caminho"):
                 p["caminho_md"] = limpar_privado(val, f"caminho de {pid}")
+        # a peneira passa já na leitura: o lugar, por exemplo, vira também nome
+        # de entrada em "lugares" e chave de ferramentas/lugares.json
+        for k in ("nome", "titulo_ficha", "parentesco", "nasc", "morte", "certeza_txt", "lugar", "lugar_morte",
+                  "outros_lugares", "lembrado"):
+            if p.get(k):
+                p[k] = limpar_privado(p[k], pid)
+        p["outros_filhos"] = [limpar_privado(x, f"outros filhos de {pid}") for x in p["outros_filhos"]]
         pessoas[pid] = p
     return pessoas
 
@@ -679,7 +686,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         fm, corpo = frontmatter(txt, f"{nome}.md")
         corpo = re.sub(r"^#\s+.*\n", "", corpo, count=1)
         corpo = limpar_privado(corpo, nome)
-        return {"titulo": fm.get("title", nome), "html": md.bloco(corpo, nivel_h)}
+        return {"titulo": limpar_privado(fm.get("title", nome), nome), "html": md.bloco(corpo, nivel_h)}
 
     paginas = {
         "historia": pagina("Historia-da-Familia"),
@@ -709,16 +716,22 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         for rot, val in itens(txt):
             if rot.startswith("Quem veio"):
                 quem = [l[0] for l in links(val) if l[0] in ids]
-        chegadas.append({"familias": limpar_privado(m.group(1), "chegada"), "quando": f"{m.group(2)} {m.group(3)}", "anos": anos,
+        chegadas.append({"familias": limpar_privado(m.group(1), "chegada"),
+                         "quando": limpar_privado(f"{m.group(2)} {m.group(3)}", "chegada"), "anos": anos,
                          "pessoas": quem, "ancora": slug(nome_s)})
+    for gv in grupos_vidas:
+        gv["nome"] = limpar_privado(gv["nome"], "Vida-de-Cada-Um")
+    for r in ramos:
+        for k in ("nome", "texto"):
+            r[k] = limpar_privado(r[k], f"ramo {r['pasta']} (ferramentas/ramos.json)")
 
     # fotos
     fotos_arq = RAIZ / "fotos" / "fotos.json"
     fotos = json.loads(ler(fotos_arq)) if fotos_arq.exists() else []
     fotos = [f for f in fotos if all(pid in ids for pid in f.get("pessoas", []))]
     for f in fotos:
-        for k in ("legenda", "credito"):
-            if f.get(k):
+        for k in ("legenda", "credito", "ano"):
+            if isinstance(f.get(k), str) and f[k]:
                 f[k] = limpar_privado(str(f[k]), f"foto {f.get('arquivo', '?')} ({k})")
 
     # saída por pessoa
@@ -729,7 +742,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         for k_out, k_in in (("nasc", "nasc"), ("morte", "morte"), ("lugar", "lugar"), ("lm", "lugar_morte"),
                             ("ol", "outros_lugares"), ("par", "parentesco"), ("lem", "lembrado")):
             if p.get(k_in):
-                o[k_out] = limpar_privado(p[k_in], p["id"])
+                o[k_out] = p[k_in]  # já passou pela peneira em ler_fichas
         if p.get("lugar_prov"):
             o["lp"] = 1
         if p.get("est"):
@@ -738,7 +751,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
             o["g"] = p["geracao"]
         o["c"] = p["certeza"] or "hipotese"
         if p["certeza_txt"] and nivel(p["certeza_txt"]) in ("familia",):
-            o["ct"] = limpar_privado(p["certeza_txt"], p["id"])
+            o["ct"] = p["certeza_txt"]
         for k in ("pai", "mae"):
             if p[k]:
                 o[k] = p[k]["id"]
@@ -969,9 +982,13 @@ def main():
         idx.write_text(h2, encoding="utf-8")
     versao_arquivos(versao)
     # última peneira: os arquivos já escritos, inteiros. Pega também campo novo
-    # que um dia entre no gerador sem passar por limpar_privado.
+    # que um dia entre no gerador sem passar por limpar_privado. Os JSON de
+    # fotos/ e ferramentas/ entram porque o Pages publica o repositório
+    # inteiro: uma legenda com telefone em fotos.json ficaria aberta no link
+    # direto do arquivo, mesmo limpa no arvore.js.
     vazou = []
-    for arq in [RAIZ / "dados" / "arvore.js", RAIZ / "index.html", *sorted((RAIZ / "p").glob("*.html"))]:
+    for arq in [RAIZ / "dados" / "arvore.js", RAIZ / "index.html", *sorted((RAIZ / "p").glob("*.html")),
+                *sorted((RAIZ / "fotos").glob("*.json")), *sorted(FERR.glob("*.json"))]:
         conteudo = arq.read_text(encoding="utf-8")
         for linha_n, linha in enumerate(conteudo.splitlines(), 1):
             for nome, trecho in achados(linha):
