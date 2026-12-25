@@ -57,6 +57,9 @@ def gravar_registro(fotos: list) -> None:
 
 def salvar(img: Image.Image, base: Path) -> None:
     img = img.convert("RGB")
+    # o JPG herda o comentário (COM) da foto original se ele ficar em img.info;
+    # do original só fica o perfil de cor
+    img.info = {k: v for k, v in img.info.items() if k == "icc_profile"}
     img.save(base.with_suffix(".avif"), "AVIF", quality=55, speed=6)
     img.save(base.with_suffix(".webp"), "WEBP", quality=78, method=6)
     img.save(base.with_suffix(".jpg"), "JPEG", quality=82, optimize=True, progressive=True)
