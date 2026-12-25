@@ -214,20 +214,24 @@
     });
   };
 
+  /* janela por cima de tudo (menu, busca, foto): o resto da página fica
+     inerte enquanto ela está aberta, senão o Tab sai dela e o foco some
+     atrás da camada que cobre a tela */
+  A.prende = (dlg, sim) => [...document.body.children].forEach((e) => { if (e !== dlg && e.tagName !== "SCRIPT") e.inert = sim; });
   const gaveta = document.getElementById("gaveta");
   const abreMenu = document.getElementById("abre-menu");
-  const fechaGaveta = () => { gaveta.hidden = true; abreMenu.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; };
+  const fechaGaveta = () => { gaveta.hidden = true; A.prende(gaveta, false); abreMenu.setAttribute("aria-expanded", "false"); document.body.style.overflow = ""; };
   abreMenu.addEventListener("click", () => {
-    gaveta.hidden = false; abreMenu.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden";
+    gaveta.hidden = false; A.prende(gaveta, true); abreMenu.setAttribute("aria-expanded", "true"); document.body.style.overflow = "hidden";
     document.getElementById("fecha-menu").focus();
   });
   document.getElementById("fecha-menu").addEventListener("click", () => { fechaGaveta(); abreMenu.focus(); });
   gaveta.addEventListener("click", (e) => { if (e.target.closest("a")) fechaGaveta(); });
 
   const buscaCheia = document.getElementById("busca-cheia");
-  const fechaBusca = () => { buscaCheia.hidden = true; document.body.style.overflow = ""; };
+  const fechaBusca = () => { buscaCheia.hidden = true; A.prende(buscaCheia, false); document.body.style.overflow = ""; };
   document.getElementById("abre-busca").addEventListener("click", () => {
-    buscaCheia.hidden = false; document.body.style.overflow = "hidden"; document.getElementById("busca-cel").focus();
+    buscaCheia.hidden = false; A.prende(buscaCheia, true); document.body.style.overflow = "hidden"; document.getElementById("busca-cel").focus();
   });
   document.getElementById("fecha-busca").addEventListener("click", () => { fechaBusca(); document.getElementById("abre-busca").focus(); });
   A.irPessoa = (id) => { location.hash = "#/pessoa/" + encodeURIComponent(id); };
@@ -237,7 +241,7 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!gaveta.hidden) { fechaGaveta(); abreMenu.focus(); }
-      if (!buscaCheia.hidden) { fechaBusca(); }
+      if (!buscaCheia.hidden) { fechaBusca(); document.getElementById("abre-busca").focus(); }
     }
     if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) {
       const i = document.getElementById("busca-topo");

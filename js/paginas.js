@@ -61,11 +61,12 @@
       v.innerHTML = `<div class="cab"><button class="ico" aria-label="Fechar a foto" style="color:#fff">${A.ICO.fechar}</button></div>
         <div class="fig">${A.picture(f, "grande", f.legenda || "Foto da família").replace('loading="lazy"', "")}</div>
         <p>${esc(f.legenda || "")}${f.ano ? " · " + esc(f.ano) : ""}${f.credito ? ` · ${esc(f.credito)}` : ""}</p>`;
-      const fecha = () => { v.remove(); document.removeEventListener("keydown", tecla); b.focus(); };
+      const fecha = () => { A.prende(v, false); v.remove(); document.removeEventListener("keydown", tecla); b.focus(); };
       const tecla = (ev) => { if (ev.key === "Escape") fecha(); };
       v.addEventListener("click", (ev) => { if (ev.target.closest("button") || ev.target === v || ev.target.classList.contains("fig")) fecha(); });
       document.addEventListener("keydown", tecla);
       document.body.appendChild(v);
+      A.prende(v, true);
       v.querySelector("button").focus();
     });
   };
