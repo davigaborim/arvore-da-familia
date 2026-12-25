@@ -246,7 +246,8 @@ class MD:
             return guardar(f'<a href="{html.escape(url, quote=True)}" target="_blank" rel="noopener">{self.inline(rot)}</a>')
 
         t = RX_WIKI.sub(wiki, t)
-        t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", link, t)
+        # o endereço pode ter um par de parênteses dentro: ".../NavigazioneGeneraleItaliana(NGI).html"
+        t = re.sub(r"\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)", link, t)
         t = html.escape(t, quote=False)
         t = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", t)
         t = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<em>\1</em>", t)
