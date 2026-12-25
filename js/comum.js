@@ -2,8 +2,12 @@
 (function () {
   "use strict";
   const D = window.ARVORE;
+  // tabelas por id sem herança de Object: "#/pessoa/constructor" acharia uma
+  // função no lugar de uma pessoa e a página quebraria
+  const semHeranca = (o) => Object.assign(Object.create(null), o || {});
+  D.pessoas = semHeranca(D.pessoas); D.ahnen = semHeranca(D.ahnen); D.apelidos = semHeranca(D.apelidos);
   const P = D.pessoas;
-  const A = (window.A = { D, P });
+  const A = (window.A = { D, P, semHeranca });
   // as prévias moram em previa/<x>/ e apontam para a raiz do site
   A.BASE = window.BASE || "";
 
@@ -81,7 +85,7 @@
   A.certChip = (c, texto) => `<span class="cert" data-c="${c}">${esc(texto || A.CERT[c]?.curto || "")}</span>`;
 
   /* ---------- fotos ---------- */
-  const fotosDe = {};
+  const fotosDe = Object.create(null);
   (D.fotos || []).forEach((f) => (f.pessoas || []).forEach((id) => (fotosDe[id] = fotosDe[id] || []).push(f)));
   A.fotosDe = (id) => fotosDe[id] || [];
   A.retratoDe = (id) => {

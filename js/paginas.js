@@ -5,7 +5,7 @@
   const A = window.A, D = A.D, P = A.P, esc = A.esc;
   const main = document.getElementById("conteudo");
   const S = D.stats;
-  const ramoPorId = Object.fromEntries(D.ramos.map((r) => [r.id, r]));
+  const ramoPorId = A.semHeranca(Object.fromEntries(D.ramos.map((r) => [r.id, r])));
   const ano = (s) => +((s || "").match(/\d{4}/) || [0])[0] || null;
   let primeira = true;
 
