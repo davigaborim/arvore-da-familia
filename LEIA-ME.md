@@ -94,7 +94,7 @@ O comando, nesta ordem:
 
 Não faz commit nem push. Para desfazer antes do commit:
 `git restore . && git clean -f css p`. Se o merge der conflito em
-`dados/arvore.js` ou em `p/`, que são gerados, rode o gerador de novo e faça
+`dados/arvore.js`, `dados/textos.js` ou em `p/`, que são gerados, rode o gerador de novo e faça
 o commit.
 
 ## Prévias dos três visuais (`previa/a`, `previa/b`, `previa/c`)
@@ -130,7 +130,13 @@ O GEDCOM fica como exportação para outros programas e não é lido.
 
 `ferramentas/gerar_dados.py` lê tudo isso e grava:
 
-- `dados/arvore.js`: os dados que o site usa (`window.ARVORE = {...}`);
+- `dados/arvore.js`: o núcleo dos dados que o site usa (`window.ARVORE = {...}`),
+  baixado em toda página;
+- `dados/textos.js`: os textos longos de História, chegada, vidas, nomes,
+  Fontes e O que falta (`window.ARVORE_TEXTOS`). O `js/paginas.js` só baixa
+  este arquivo quando uma dessas páginas abre, por `<script>` (e não `fetch`)
+  para funcionar também direto do disco. O `?v=` dele vem no núcleo
+  (`textos_v`), e a lista curta da capa fica no núcleo (`resolve_html`);
 - `p/<id>.html`: uma página curta por pessoa, que só redireciona para
   `#/pessoa/<id>`. Existe para o link mandado no WhatsApp mostrar o nome, as
   datas e o retrato na prévia;
@@ -254,7 +260,8 @@ js/comum.js           dados, datas, retrato oval, busca (com outras grafias), me
 js/linha.js           linha do tempo, mapa do caminho no perfil, chance de ser antepassado
 js/arvore.js          desenhos: antepassados em caixas, família em volta, leque
 js/paginas.js         rotas (#/...) e páginas
-dados/arvore.js       GERADO
+dados/arvore.js       GERADO (núcleo: pessoas, ramos, fontes, lugares)
+dados/textos.js       GERADO (textos longos, baixados só nas páginas de texto)
 p/*.html              GERADO
 fotos/                imagens otimizadas + fotos.json
 img/                  favicon e imagem do link (og.jpg, refeita pelo gerador)
@@ -331,7 +338,7 @@ Para publicar uma mudança:
 3. Commit no `main` e `git push`. O Pages atualiza o site em um ou dois
    minutos.
 4. Conferir no endereço do site que `index.html`, `dados/arvore.js`,
-   `css/site.css` e um `p/<id>.html` respondem, e colar o link de uma pessoa
+   `dados/textos.js`, `css/site.css` e um `p/<id>.html` respondem, e colar o link de uma pessoa
    no WhatsApp para ver a prévia.
 
 O `site_url` de `ferramentas/config.json` tem de continuar igual ao endereço
