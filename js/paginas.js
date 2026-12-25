@@ -82,7 +82,7 @@
       <div>
         <h1>Família Gaborim Fernandes Pereira</h1>
         <p class="resumo">${S.antepassados} antepassados em até ${S.geracoes} gerações e ${S.parentes} parentes de hoje. Cada ligação entre pais e filhos tem fonte e grau de certeza.</p>
-        <div class="busca" role="search">
+        <div class="busca" role="search" aria-label="Busca da capa">
           <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           <label class="sr" for="busca-capa">Procurar um nome</label>
           <input id="busca-capa" type="search" placeholder="Procurar um nome" autocomplete="off" spellcheck="false"></div>
