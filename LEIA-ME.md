@@ -54,12 +54,53 @@ rodada para outra.
   horizontal (vertical em tela estreita), `b` anos na vertical, `c` anel.
   Sem `data-direcao`, vertical.
 
+<!-- previa:inicio · daqui até previa:fim sai quando ferramentas/escolher_direcao.py aplica a direção -->
+## Escolher o visual e publicar
+
+A página `previa/index.html` mostra as três direções lado a lado: A
+(Catálogo), B (Atlas) e C (Explorador), cada uma com a referência, a linha do
+tempo, o perfil de Fernão Dias Paes, o Velho, e o link para a prévia inteira.
+Para abrir, rode `python -m http.server 8812` na raiz e entre em
+`http://localhost:8812/previa/`, ou dê dois cliques no arquivo.
+
+Depois da escolha (no exemplo, a B):
+
+1. `git checkout previa-visuais`
+2. `python ferramentas/escolher_direcao.py b`
+3. Conferir: `python -m http.server 8812` e `http://localhost:8812/`, no
+   computador e no celular: a capa, a Árvore (abre na linha do tempo), uma
+   pessoa e a busca.
+4. `git add -A` e `git commit -m "Visual: direção B (Atlas)"`
+5. `git checkout main`, `git pull` e `git merge previa-visuais`
+6. `git push`. O GitHub Pages atualiza o site em um ou dois minutos.
+
+O comando, nesta ordem:
+
+- copia `previa/<x>/estilo.css` para `css/direcao.css`;
+- leva para o `index.html` da raiz o `data-direcao`, as fontes, a cor da
+  barra do navegador e a marca do topo da prévia, e liga o `css/direcao.css`
+  depois do `css/site.css`;
+- confere que a Árvore abre na Linha do tempo (`js/paginas.js`);
+- passa as cores e as letras da direção para a `404.html`;
+- tira do LEIA-ME o que só vale enquanto há prévias e registra a direção em
+  "Decisões de visual";
+- roda o gerador, com o vault do disco ou o `--vault` que receber (o `?v=`
+  do CSS novo sai certo);
+- apaga a pasta `previa/` e o próprio comando, que só serve uma vez.
+
+Não faz commit nem push. Para desfazer antes do commit:
+`git restore . && git clean -f css p`. Se o merge der conflito em
+`dados/arvore.js` ou em `p/`, que são gerados, rode o gerador de novo e faça
+o commit.
+
 ## Prévias dos três visuais (`previa/a`, `previa/b`, `previa/c`)
 
 Cada prévia é o mesmo site com outra casca: `previa/<x>/index.html` carrega
 `../../css/site.css`, o `estilo.css` da pasta e os mesmos JS da raiz
 (`window.BASE = "../../"` acerta o caminho das fotos e de `p/`). Para abrir:
 `python -m http.server 8812` na raiz e `http://localhost:8812/previa/a/`.
+As miniaturas da página de comparação ficam em `previa/miniaturas/`.
+<!-- previa:fim -->
 
 ## De onde vêm os dados
 
@@ -196,6 +237,8 @@ img/                  favicon e imagem de prévia (og.jpg)
 ferramentas/          gerar_dados.py, adicionar_foto.py, config.json, ramos.json, lugares.json, apelidos.json
 ferramentas/testes/   testes do gerador (unittest)
 previa/a, b, c        prévias dos três visuais (casca + estilo.css)
+previa/index.html     as três lado a lado, com as miniaturas de previa/miniaturas/
+ferramentas/escolher_direcao.py   aplica a direção escolhida (sai junto com previa/)
 ```
 
 Endereços do site: `#/`, `#/arvore/tempo/<id>`, `#/arvore/caixas/<id>`, `#/arvore/familia/<id>`,
@@ -206,8 +249,13 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
 
 ## Decisões de visual
 
-- Livro de registro: papel verde-acinzentado, tinta verde-escura, faixa da
-  "capa" verde no meio da capa do site e no rodapé.
+<!-- visual:inicio · ferramentas/escolher_direcao.py troca este trecho pela direção escolhida -->
+- Visual de base (`css/site.css`), em uso até a escolha de uma das prévias:
+  livro de registro, com papel verde-acinzentado, tinta verde-escura e faixa
+  da "capa" verde no meio da capa do site e no rodapé.
+- Letras: Alegreya (títulos, peso 700 e 800, nada fino), Alegreya Sans (texto)
+  e Courier Prime (datas e rótulos, como certidão datilografada).
+<!-- visual:fim -->
 - **Retrato oval** para todo mundo, como as molduras de foto antiga. Sem foto,
   as iniciais em itálico no mesmo oval, nunca um buraco.
 - **Carimbo** de cartório na página da pessoa para o grau de certeza: verde
@@ -215,8 +263,6 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
   pela família). Nas linhas da árvore: cheia, tracejada, pontilhada.
 - Cores do leque e dos ramos = os quatro avós (azul, violeta, vermelho, verde),
   mais forte quanto mais provada a ligação. Mesma lógica do artefato antigo.
-- Letras: Alegreya (títulos, peso 700 e 800, nada fino), Alegreya Sans (texto)
-  e Courier Prime (datas e rótulos, como certidão datilografada).
 - Dos oito desenhos do artefato ficaram três: Antepassados (as caixas, que
   eram a melhor parte), Família em volta de uma pessoa e Leque.
 - Sem eyebrow acima de título, sem animação de entrada, menu só com páginas,
