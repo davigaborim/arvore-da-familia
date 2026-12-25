@@ -887,11 +887,30 @@ def anos_txt(o: dict) -> str:
 
 
 def paginas_pessoa(dados: dict, site_url: str) -> int:
+    """Grava p/<id>.html de cada pessoa e de cada apelido e apaga as que sobraram."""
     pasta = RAIZ / "p"
     pasta.mkdir(exist_ok=True)
     antes = {a.stem for a in pasta.glob("*.html")}
-    for velho in pasta.glob("*.html"):
-        velho.unlink()
+    textos = textos_paginas_pessoa(dados, site_url)
+    for x in sorted(antes - set(textos)):
+        AVISOS.append(f"o link p/{x}.html deixou de existir (ficha renomeada ou apagada?). Se foi renomeada, ponha em ferramentas/apelidos.json")
+    sobram = antes - set(textos)
+    minusc = {k.lower() for k in textos}
+    # nome que só mudou de maiúscula sai antes: no Windows o arquivo novo herdaria o nome velho
+    for x in sobram:
+        if x.lower() in minusc:
+            (pasta / f"{x}.html").unlink()
+    # o resto é gravado antes de apagar: se algo parar no meio, p/ não fica vazia
+    for pid, conteudo in textos.items():
+        (pasta / f"{pid}.html").write_text(conteudo, encoding="utf-8")
+    for x in sobram:
+        if x.lower() not in minusc:
+            (pasta / f"{x}.html").unlink()
+    return len(textos)
+
+
+def textos_paginas_pessoa(dados: dict, site_url: str) -> dict[str, str]:
+    """{id: html} das páginas curtas, sem gravar nada."""
     retratos = {}
     for f in dados["fotos"]:
         for pid in f.get("pessoas", []):
@@ -899,9 +918,7 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
                 retratos[pid] = f
     paginas = list(dados["pessoas"].items()) + [(v, dados["pessoas"][n]) for v, n in dados.get("apelidos", {}).items()]
     destino = {v: n for v, n in dados.get("apelidos", {}).items()}
-    sumiram = sorted(antes - set(dados["pessoas"]) - set(destino))
-    for x in sumiram:
-        AVISOS.append(f"o link p/{x}.html deixou de existir (ficha renomeada ou apagada?). Se foi renomeada, ponha em ferramentas/apelidos.json")
+    textos = {}
     for pid, o in paginas:
         desc = ", ".join(x for x in (anos_txt(o), o.get("lugar", "")) if x)
         if o.get("par"):
@@ -918,7 +935,7 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
         d = html.escape(desc)
         alvo_url = f"../#/pessoa/{urllib.parse.quote(destino.get(pid, pid))}"
         alvo = html.escape(alvo_url)
-        (pasta / f"{pid}.html").write_text(f"""<!DOCTYPE html>
+        textos[pid] = f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
 <title>{t}</title>
@@ -932,8 +949,8 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
 <link rel="canonical" href="{alvo}">
 <script>location.replace({json.dumps(alvo_url)})</script>
 </head><body><p><a href="{alvo}">{t}</a></p></body></html>
-""", encoding="utf-8")
-    return len(paginas)
+"""
+    return textos
 
 
 def versao_arquivos(versao_dados: str) -> None:
@@ -971,17 +988,9 @@ def main():
     cfg = json.loads(ler(FERR / "config.json"))
     dados = montar(a.vault.resolve(), a.geocodificar)
     txt = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
-    (RAIZ / "dados").mkdir(exist_ok=True)
-    (RAIZ / "dados" / "arvore.js").write_text(
-        "// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
-        f"window.ARVORE={txt};\n", encoding="utf-8")
+    arvore_js = ("// Gerado por ferramentas/gerar_dados.py a partir do vault. Não editar à mão.\n"
+                 f"window.ARVORE={txt};\n")
     site_url = cfg["site_url"].rstrip("/") + "/"
-    if a.cartoes:
-        sys.path.insert(0, str(FERR))
-        import cartoes
-        esc_, igu, tot = cartoes.gerar(dados, RAIZ / "img" / "p")
-        print(f"Cartões de prévia: {esc_} novos ou mudados, {igu} iguais, {tot / 1024 / 1024:.1f} MB no total em img/p/.")
-    n = paginas_pessoa(dados, site_url)
     # a capa também precisa do endereço completo da imagem de prévia
     idx = RAIZ / "index.html"
     h = idx.read_text(encoding="utf-8")
@@ -991,25 +1000,43 @@ def main():
     import hashlib
     versao = hashlib.sha1(txt.encode("utf-8")).hexdigest()[:8]
     h2 = re.sub(r'src="dados/arvore\.js(\?v=[^"]*)?"', f'src="dados/arvore.js?v={versao}"', h2)
+
+    # última peneira, ANTES de gravar: com dado proibido, nada é escrito e o
+    # disco fica como estava (antes, o arquivo com o dado já estava gravado
+    # quando o gerador parava, pronto para entrar no próximo commit). Pega
+    # também campo novo que um dia entre no gerador sem passar por
+    # limpar_privado. Os JSON de fotos/ e ferramentas/ entram porque o Pages
+    # publica o repositório inteiro: uma legenda com telefone em fotos.json
+    # ficaria aberta no link direto do arquivo, mesmo limpa no arvore.js.
+    textos = {"dados/arvore.js": arvore_js, "index.html": h2}
+    textos.update({f"p/{pid}.html": c for pid, c in textos_paginas_pessoa(dados, site_url).items()})
+    for arq in [*sorted((RAIZ / "fotos").glob("*.json")), *sorted(FERR.glob("*.json"))]:
+        nome_arq = arq.relative_to(RAIZ).as_posix() if arq.is_relative_to(RAIZ) else f"{arq.parent.name}/{arq.name}"
+        textos[nome_arq] = arq.read_text(encoding="utf-8")
+    vazou = []
+    for nome_arq, conteudo in textos.items():
+        for linha_n, linha in enumerate(conteudo.splitlines(), 1):
+            for nome, trecho in achados(linha):
+                vazou.append(f"{nome_arq}:{linha_n}: {nome} -> {trecho!r}")
+    if vazou:
+        for av in AVISOS:
+            print("AVISO:", av)
+        for v in vazou[:40]:
+            print("DADO PROIBIDO:", v)
+        sys.exit(f"Parei: {len(vazou)} dado(s) proibido(s) no que ia ser gravado. Nada foi escrito. "
+                 "Corrija a ficha ou a peneira e rode de novo.")
+
+    (RAIZ / "dados").mkdir(exist_ok=True)
+    (RAIZ / "dados" / "arvore.js").write_text(arvore_js, encoding="utf-8")
+    if a.cartoes:
+        sys.path.insert(0, str(FERR))
+        import cartoes
+        esc_, igu, tot = cartoes.gerar(dados, RAIZ / "img" / "p")
+        print(f"Cartões de prévia: {esc_} novos ou mudados, {igu} iguais, {tot / 1024 / 1024:.1f} MB no total em img/p/.")
+    n = paginas_pessoa(dados, site_url)
     if h2 != h:
         idx.write_text(h2, encoding="utf-8")
     versao_arquivos(versao)
-    # última peneira: os arquivos já escritos, inteiros. Pega também campo novo
-    # que um dia entre no gerador sem passar por limpar_privado. Os JSON de
-    # fotos/ e ferramentas/ entram porque o Pages publica o repositório
-    # inteiro: uma legenda com telefone em fotos.json ficaria aberta no link
-    # direto do arquivo, mesmo limpa no arvore.js.
-    vazou = []
-    for arq in [RAIZ / "dados" / "arvore.js", RAIZ / "index.html", *sorted((RAIZ / "p").glob("*.html")),
-                *sorted((RAIZ / "fotos").glob("*.json")), *sorted(FERR.glob("*.json"))]:
-        conteudo = arq.read_text(encoding="utf-8")
-        for linha_n, linha in enumerate(conteudo.splitlines(), 1):
-            for nome, trecho in achados(linha):
-                vazou.append(f"{arq.relative_to(RAIZ)}:{linha_n}: {nome} -> {trecho!r}")
-    if vazou:
-        for v in vazou[:40]:
-            print("DADO PROIBIDO:", v)
-        sys.exit(f"Parei: {len(vazou)} dado(s) proibido(s) nos arquivos gerados. Corrija a ficha ou a peneira antes de publicar.")
 
     s = dados["stats"]
     sem_geo = sorted(g["nome"] for g in dados["lugares"] if not g["geo"])

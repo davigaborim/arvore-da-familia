@@ -388,6 +388,36 @@ class FichaMalFormada(Base):
 
 
 # --------------------------------------------------------------------------
+class Gravacao(Base):
+    def rodar_main(self) -> subprocess.CompletedProcess:
+        (self.ferr / "config.json").write_text('{"site_url": "https://exemplo.github.io/arvore/"}', encoding="utf-8")
+        (self.raiz / "index.html").write_text('<meta property="og:url" content="">\n<script src="dados/arvore.js"></script>\n',
+                                              encoding="utf-8")
+        cod = ("import sys;sys.path.insert(0,sys.argv[1]);import gerar_dados as g;from pathlib import Path;"
+               "g.FERR=Path(sys.argv[2]);g.RAIZ=Path(sys.argv[3]);sys.argv=['gerar_dados.py','--vault',sys.argv[4]];g.main()")
+        return subprocess.run([sys.executable, "-c", cod, str(REPO / "ferramentas"), str(self.ferr), str(self.raiz),
+                               str(self.vault_com(BASICO))], capture_output=True, text=True, timeout=60, encoding="utf-8",
+                              env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+
+    def test_grava_quando_esta_limpo(self):
+        r = self.rodar_main()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.raiz / "dados" / "arvore.js").exists())
+        self.assertTrue((self.raiz / "p" / "Zeca.html").exists())
+
+    def test_dado_proibido_para_sem_gravar_nada(self):
+        (self.raiz / "fotos").mkdir()
+        (self.raiz / "fotos" / "fotos.json").write_text(
+            json.dumps([{"arquivo": "Zeca-1", "pessoas": ["Zeca"], "legenda": "Zeca, fone (67) 99999-1234"}]), encoding="utf-8")
+        r = self.rodar_main()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("fotos/fotos.json", r.stdout)
+        self.assertFalse((self.raiz / "dados").exists())
+        self.assertFalse((self.raiz / "p").exists())
+        self.assertNotIn("v=", (self.raiz / "index.html").read_text(encoding="utf-8"))
+
+
+# --------------------------------------------------------------------------
 class Determinismo(Base):
     def test_mesma_saida_com_outra_semente_de_hash(self):
         fichas = dict(BASICO)

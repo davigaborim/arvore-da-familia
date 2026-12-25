@@ -165,10 +165,12 @@ Precisa do Pillow com AVIF (`python -m pip install -U pillow`, versão 11.2+).
 - O gerador **tira** CPF (com ou sem pontuação), RG, CNH, título de eleitor,
   NIS/PIS, passaporte, e-mail, telefone (com ou sem parênteses, do Brasil ou
   de fora), CEP e endereço com número de qualquer texto que vai para o site e
-  avisa no terminal. No fim, varre os arquivos escritos inteiros e **para com
-  erro** se sobrar algum desses dados. A peneira é por padrão de texto: um
-  dado escrito de um jeito estranho pode passar. Antes de publicar, leia os
-  avisos.
+  avisa no terminal. Antes de gravar, varre inteiro tudo o que vai ser escrito
+  (e os JSON de `fotos/` e `ferramentas/`, que o Pages também publica) e, se
+  sobrar algum desses dados, **para com erro sem gravar nada**. A peneira é
+  por padrão de texto: um dado escrito de um jeito estranho pode passar, e
+  telefone fixo sem DDD (`3345-6789`) fica de fora de propósito, porque tem
+  a cara de um período como `1806-1834`. Antes de publicar, leia os avisos.
 - Ficaram de fora de propósito: `Arquivo-de-Documentos-da-Familia.md` e
   `Como-Pedir-Certidoes.md` (números de assento e de livro, úteis para pedir
   certidão, não para o site).
