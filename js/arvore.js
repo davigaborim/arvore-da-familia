@@ -290,6 +290,22 @@
     }
     const caminhos = [], textos = [];
     const escala = (el.clientWidth || 600) / (2 * (R + 8));
+    /* cor do nome dentro do setor: branco ou a tinta, o que contrastar mais,
+       como sempre foi. Só quando essa escolha não chega a 4,5:1 (3:1 em letra
+       de 24 px ou mais) entra o branco ou a tinta mais escura do tema, puxada
+       para o preto só o necessário; no escuro a tinta é clara e o nome
+       branco ficava a 3:1 em cima das cores médias */
+    const branco = "rgb(255,255,255)", tintaRgb = mistura(tinta, tinta, 1);
+    const escura = lum(tintaRgb) < lum(mistura(papel, papel, 1)) ? tinta : papel;
+    const corDoNome = (fill, px) => {
+      const min = px >= 24 ? 3 : 4.5;
+      const antes = contraste(fill, branco) >= contraste(fill, tintaRgb) ? "#ffffff" : tinta;
+      if (contraste(fill, antes === tinta ? tintaRgb : branco) >= min) return antes;
+      if (contraste(fill, branco) >= min) return "#ffffff";
+      let t = 1, esc = mistura(escura, "#000000", t);
+      while (contraste(fill, esc) < min && t > 0) { t = Math.max(0, t - 0.05); esc = mistura(escura, "#000000", t); }
+      return contraste(fill, esc) >= contraste(fill, branco) ? esc : "#ffffff";
+    };
     const AJ = Math.max(1, 10.5 / (12 * escala)); // letra nunca menor que ~10,5 px na tela
     for (let g = 1; g <= G; g++) {
       const n = 2 ** g, d = ABRE / n;
@@ -308,7 +324,7 @@
         const caminho = q.c;
         const forca = caminho === "confirmado" ? 1 : caminho === "provavel" ? 0.55 : 0.22;
         const fill = mistura(base, papel, forca);
-        const corTxt = contraste(fill, "rgb(255,255,255)") >= contraste(fill, mistura(tinta, tinta, 1)) ? "#ffffff" : tinta;
+        const corTxt = (px) => corDoNome(fill, px);
         const sel = opts.sel === id ? " sel" : "";
         caminhos.push(`<path class="s${sel}" d="${setor(r1, r2, a1, a2)}" fill="${fill}" data-id="${esc(id)}" data-k="${k}" tabindex="-1" role="button"
           aria-label="${esc(q.n)}, ${esc(A.anos(q))}. ${esc(A.CERT[caminho]?.nome || "")}"${caminho === "hipotese" ? ` style="stroke-dasharray:4 3"` : ""}><title>${esc(q.n)} (${esc(A.anos(q))})</title></path>`);
@@ -328,7 +344,7 @@
           let rot = 90 - meio * 180 / Math.PI;
           const [tx, ty] = pt(rm, meio);
           if (meio < 0) rot += 180;
-          textos.push(`<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${corTxt}" font-size="${fs.toFixed(1)}">` +
+          textos.push(`<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${corTxt(fs * escala)}" font-size="${fs.toFixed(1)}">` +
             (l2 ? `<tspan x="0" dy="-0.55em">${esc(l1)}</tspan><tspan x="0" dy="1.15em">${esc(l2)}</tspan>` : esc(l1)) + `</text>`);
         } else if (arco >= 8) {
           // na direção do raio
@@ -339,7 +355,7 @@
           let rot = -meio * 180 / Math.PI;
           const [tx, ty] = pt(rm, meio);
           if (meio > Math.PI / 2) rot += 180;
-          textos.push(`<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${corTxt}" font-size="${fs.toFixed(1)}">${esc(t)}</text>`);
+          textos.push(`<text transform="translate(${tx.toFixed(1)} ${ty.toFixed(1)}) rotate(${rot.toFixed(1)})" fill="${corTxt(fs * escala)}" font-size="${fs.toFixed(1)}">${esc(t)}</text>`);
         }
         // a linha continua além da borda
         if (g === G && (q.pai || q.mae)) {
