@@ -310,7 +310,7 @@
         const fill = mistura(base, papel, forca);
         const corTxt = contraste(fill, "rgb(255,255,255)") >= contraste(fill, mistura(tinta, tinta, 1)) ? "#ffffff" : tinta;
         const sel = opts.sel === id ? " sel" : "";
-        caminhos.push(`<path class="s${sel}" d="${setor(r1, r2, a1, a2)}" fill="${fill}" data-id="${esc(id)}" tabindex="0" role="button"
+        caminhos.push(`<path class="s${sel}" d="${setor(r1, r2, a1, a2)}" fill="${fill}" data-id="${esc(id)}" data-k="${k}" tabindex="-1" role="button"
           aria-label="${esc(q.n)}, ${esc(A.anos(q))}. ${esc(A.CERT[caminho]?.nome || "")}"${caminho === "hipotese" ? ` style="stroke-dasharray:4 3"` : ""}><title>${esc(q.n)} (${esc(A.anos(q))})</title></path>`);
         // texto
         const meio = (a1 + a2) / 2, rm = (r1 + r2) / 2;
@@ -351,15 +351,37 @@
     const pc = P[centro];
     const nomeC = A.primeiroNome(pc.n);
     const centroSel = opts.sel === centro ? " sel" : "";
-    caminhos.push(`<circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="${cor("--capa")}" class="s${centroSel}" data-id="${esc(centro)}" tabindex="0" role="button" aria-label="${esc(pc.n)}" style="cursor:pointer"><title>${esc(pc.n)}</title></circle>`);
+    caminhos.push(`<circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="${cor("--capa")}" class="s${centroSel}" data-id="${esc(centro)}" data-k="1" tabindex="-1" role="button" aria-label="${esc(pc.n)}" style="cursor:pointer"><title>${esc(pc.n)}</title></circle>`);
     textos.push(`<text class="centro-nome" x="${cx}" y="${cy - 6}" fill="${cor("--capa-tinta")}" font-size="${nomeC.length > 8 ? 15 : 19}">${esc(nomeC)}</text>`);
     textos.push(`<text x="${cx}" y="${cy + 16}" fill="${cor("--capa-tinta")}" font-size="11.5" style="font-family:var(--f-dado);font-weight:400">${esc(A.anos(pc))}</text>`);
     const W = 2 * (R + 8);
-    el.innerHTML = `<svg class="leque" viewBox="0 0 ${W} ${altura.toFixed(0)}" role="group" aria-label="Leque dos antepassados de ${esc(pc.n)}, ${G} gerações">${caminhos.join("")}${textos.join("")}</svg>`;
+    el.innerHTML = `<svg class="leque" viewBox="0 0 ${W} ${altura.toFixed(0)}" role="group" aria-label="Leque dos antepassados de ${esc(pc.n)}, ${G} gerações. As setas andam pelo leque: para cima vão aos pais, para baixo ao filho e para os lados pela mesma geração. Enter abre a pessoa.">${caminhos.join("")}${textos.join("")}</svg>`;
     const svg = el.querySelector("svg");
     const ativa = (alvo) => { const id = alvo.closest("[data-id]")?.getAttribute("data-id"); if (id && opts.aoEscolher) opts.aoEscolher(id); };
     svg.addEventListener("click", (e) => ativa(e.target));
-    svg.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset?.id) { e.preventDefault(); ativa(e.target); } });
+    // o leque é uma parada só do Tab (eram até 127, uma por pessoa); as setas andam dentro dele
+    const porK = new Map([...svg.querySelectorAll("[data-k]")].map((e) => [+e.dataset.k, e]));
+    const inicial = (opts.sel && [...porK.values()].find((e) => e.dataset.id === opts.sel)) || porK.get(1);
+    inicial.setAttribute("tabindex", "0");
+    svg.addEventListener("keydown", (e) => {
+      const k = +(e.target.dataset?.k || 0);
+      if (!k) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); ativa(e.target); return; }
+      const g = Math.floor(Math.log2(k));
+      let alvo = null;
+      if (e.key === "ArrowUp") alvo = porK.get(2 * k) || porK.get(2 * k + 1);
+      else if (e.key === "ArrowDown") alvo = porK.get(k >> 1);
+      else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        const passo = e.key === "ArrowRight" ? 1 : -1;
+        for (let j = k + passo; j >= 2 ** g && j < 2 ** (g + 1); j += passo) if (porK.has(j)) { alvo = porK.get(j); break; }
+      } else if (e.key === "Home") alvo = porK.get(1);
+      else return;
+      e.preventDefault();
+      if (!alvo) return;
+      e.target.setAttribute("tabindex", "-1");
+      alvo.setAttribute("tabindex", "0");
+      alvo.focus();
+    });
     return svg;
   };
 
