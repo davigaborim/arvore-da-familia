@@ -1,0 +1,133 @@
+"""Testes de ferramentas/escolher_direcao.py, sem o gerador e sem git.
+
+Da raiz do repositório:
+    python -m unittest discover -s ferramentas/testes -v
+
+Cada teste copia o index.html, a 404.html, o js/paginas.js, o LEIA-ME e as
+prévias para uma pasta temporária e aplica a direção lá. O repositório não
+muda. O comando apaga este arquivo junto com a pasta previa/, porque depois
+da escolha não há mais o que testar.
+"""
+from __future__ import annotations
+
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from datetime import date
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "ferramentas"))
+import escolher_direcao as ed  # noqa: E402
+
+HOJE = date(2026, 12, 25)
+FONTE = {"a": "Libre+Caslon+Text", "b": "IM+Fell+English", "c": "IBM+Plex+Sans"}
+
+
+@unittest.skipUnless((REPO / "previa" / "a" / "estilo.css").is_file(), "sem a pasta previa/")
+class EscolherDirecao(unittest.TestCase):
+    def setUp(self):
+        self.raiz = Path(tempfile.mkdtemp(prefix="direcao-"))
+        self.addCleanup(shutil.rmtree, self.raiz, ignore_errors=True)
+        for rel in ("index.html", "404.html", "js/paginas.js", "LEIA-ME.md"):
+            (self.raiz / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(REPO / rel, self.raiz / rel)
+        for x in "abc":
+            (self.raiz / "previa" / x).mkdir(parents=True)
+            for nome in ("index.html", "estilo.css"):
+                shutil.copy(REPO / "previa" / x / nome, self.raiz / "previa" / x / nome)
+        (self.raiz / "previa" / "index.html").write_text("comparação", encoding="utf-8")
+
+    def ler(self, rel):
+        return (self.raiz / rel).read_text(encoding="utf-8")
+
+    def aplicar(self, letra):
+        return ed.aplicar(self.raiz, letra, gerar=False, hoje=HOJE)
+
+    def test_b_completa(self):
+        self.aplicar("b")
+        h = self.ler("index.html")
+        pv = (REPO / "previa" / "b" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('data-direcao="b"', h)
+        self.assertEqual(h.count("data-direcao"), 1)
+        self.assertIn("IM+Fell+English", h)
+        self.assertNotIn("Alegreya", h)
+        tema = re.search(r'<meta name="theme-color" content="[^"]*">', pv).group(0)
+        self.assertIn(tema, h)
+        marca = re.search(r'<a class="marca"[^>]*>\s*(<svg[\s\S]*?</svg>)', pv).group(1)
+        self.assertIn(marca, h)
+        # o CSS da direção vem logo depois do site.css, que continua lá
+        self.assertRegex(h, r'href="css/site\.css[^"]*">\s*<link rel="stylesheet" href="css/direcao\.css">')
+        self.assertNotIn("../../", h)
+        self.assertNotIn("window.BASE", h)
+        # o título da raiz não leva o "prévia B"
+        self.assertNotIn("prévia", h)
+
+        css = self.ler("css/direcao.css")
+        self.assertTrue(css.startswith("/* Direção B (Atlas), escolhida em 25/12/2026"))
+        self.assertIn("Carrega depois de css/site.css", css)
+        self.assertIn((REPO / "previa" / "b" / "estilo.css").read_text(encoding="utf-8").split("\n", 8)[-1], css)
+
+        e404 = self.ler("404.html")
+        self.assertIn("background:#efe3c8", e404)
+        self.assertIn("EB Garamond", e404)
+        self.assertNotIn("#eef1ec", e404)
+
+        self.assertFalse((self.raiz / "previa").exists())
+
+        leia = self.ler("LEIA-ME.md")
+        self.assertNotIn("previa", leia)
+        self.assertNotIn("escolher_direcao", leia)
+        self.assertNotIn("<!--", leia)
+        self.assertIn("Direção escolhida: **B, Atlas**, aplicada em 25/12/2026.", leia)
+        self.assertIn("css/direcao.css       visual da direção escolhida", leia)
+        self.assertNotIn("Alegreya (títulos", leia)
+        self.assertIn("**Retrato oval**", leia)  # o resto das decisões fica
+
+    def test_as_tres(self):
+        for x in "abc":
+            with self.subTest(direcao=x):
+                if x != "a":
+                    self.setUp()
+                self.aplicar(x.upper() if x == "c" else x)
+                h = self.ler("index.html")
+                self.assertIn(f'data-direcao="{x}"', h)
+                self.assertIn(FONTE[x], h)
+                self.assertTrue((self.raiz / "css" / "direcao.css").is_file())
+
+    def test_segunda_vez_para(self):
+        self.aplicar("a")
+        with self.assertRaisesRegex(ed.Falha, "já foi aplicada"):
+            self.aplicar("c")
+        self.assertIn('data-direcao="a"', self.ler("index.html"))
+
+    def test_peca_faltando_nao_grava_nada(self):
+        idx = self.raiz / "index.html"
+        h = re.sub(r'<meta name="theme-color" content="[^"]*">\n', "", self.ler("index.html"))
+        idx.write_text(h, encoding="utf-8")
+        leia = self.ler("LEIA-ME.md")
+        with self.assertRaisesRegex(ed.Falha, "theme-color"):
+            self.aplicar("b")
+        self.assertEqual(self.ler("index.html"), h)
+        self.assertEqual(self.ler("LEIA-ME.md"), leia)
+        self.assertFalse((self.raiz / "css" / "direcao.css").exists())
+        self.assertTrue((self.raiz / "previa" / "b" / "estilo.css").is_file())
+
+    def test_arvore_abre_na_linha_do_tempo(self):
+        js = self.raiz / "js" / "paginas.js"
+        antigo = js.read_text(encoding="utf-8")
+        self.assertIn('? partes[0] : "tempo"', antigo)
+        js.write_text(antigo.replace('? partes[0] : "tempo"', '? partes[0] : "caixas"'), encoding="utf-8")
+        msgs = self.aplicar("a")
+        self.assertIn('? partes[0] : "tempo"', js.read_text(encoding="utf-8"))
+        self.assertTrue(any("passou a abrir na Linha do tempo" in m for m in msgs))
+
+    def test_letra_errada(self):
+        with self.assertRaisesRegex(ed.Falha, "desconhecida"):
+            self.aplicar("d")
+
+
+if __name__ == "__main__":
+    unittest.main()
