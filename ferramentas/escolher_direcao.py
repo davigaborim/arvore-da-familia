@@ -169,6 +169,9 @@ def novo_leia_me(t: str, letra: str, hoje: date, manter_previa: bool = False) ->
              "  `css/site.css` (o visual de base, verde, de livro de registro). O que ele\n"
              "  troca, como o formato do retrato, as cores do carimbo e as das linhas dos\n"
              "  avós, vale por cima do que está descrito abaixo.")
+    if manter_previa:  # as marcas ficam, para a troca seguinte achar o trecho
+        bloco = ("<!-- visual:inicio · ferramentas/escolher_direcao.py troca este trecho pela direção escolhida -->\n"
+                 + bloco + "\n<!-- visual:fim -->")
     t2 = re.sub(r"<!-- visual:inicio[\s\S]*?<!-- visual:fim -->", lambda _m: bloco, t)
     if t2 == t:
         avisos.append("AVISO: o LEIA-ME não tinha o trecho do visual marcado; a direção não foi registrada lá.")

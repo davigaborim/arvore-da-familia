@@ -64,7 +64,7 @@ class EscolherDirecao(unittest.TestCase):
         marca = re.search(r'<a class="marca"[^>]*>\s*(<svg[\s\S]*?</svg>)', pv).group(1)
         self.assertIn(marca, h)
         # o CSS da direção vem logo depois do site.css, que continua lá
-        self.assertRegex(h, r'href="css/site\.css[^"]*">\s*<link rel="stylesheet" href="css/direcao\.css">')
+        self.assertRegex(h, r'href="css/site\.css[^"]*">\s*<link rel="stylesheet" href="css/direcao\.css[^"]*">')
         self.assertNotIn("../../", h)
         self.assertNotIn("window.BASE", h)
         # o título da raiz não leva o "prévia B"
@@ -117,6 +117,10 @@ class EscolherDirecao(unittest.TestCase):
         self.assertTrue((self.raiz / "previa" / "a" / "estilo.css").is_file())
         self.assertIn('data-direcao="b"', self.ler("index.html"))
         self.assertIn("Direção escolhida: **B, Atlas**", self.ler("LEIA-ME.md"))
+        ed.aplicar(self.raiz, "c", gerar=False, hoje=HOJE, manter_previa=True)
+        leia = self.ler("LEIA-ME.md")
+        self.assertIn("Direção escolhida: **C, Explorador**", leia)
+        self.assertNotIn("**B, Atlas**", leia)
         # e dá para rodar de novo com outra letra, sem duplicar o css/direcao.css
         ed.aplicar(self.raiz, "a", gerar=False, hoje=HOJE)
         h = self.ler("index.html")

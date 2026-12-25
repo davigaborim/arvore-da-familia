@@ -64,16 +64,19 @@ tempo, o perfil de Fernão Dias Paes, o Velho, e o link para a prévia inteira.
 Para abrir, rode `python -m http.server 8812` na raiz e entre em
 `http://localhost:8812/previa/`, ou dê dois cliques no arquivo.
 
-Depois da escolha (no exemplo, a B):
+Em 25/12/2026 a B (Atlas) foi aplicada com `--manter-previa`: o site da
+raiz está no Atlas, e as três prévias seguem no ar em
+`https://davigaborim.github.io/arvore-da-familia/previa/` até a escolha
+final. Para trocar (no exemplo, para a A), no `main`:
 
-1. `git checkout previa-visuais`
-2. `python ferramentas/escolher_direcao.py b`
-3. Conferir: `python -m http.server 8812` e `http://localhost:8812/`, no
+1. `python ferramentas/escolher_direcao.py a --manter-previa` (mantém as
+   prévias) ou `python ferramentas/escolher_direcao.py a` (decisão final:
+   apaga `previa/` e o comando)
+2. Conferir: `python -m http.server 8812` e `http://localhost:8812/`, no
    computador e no celular: a capa, a Árvore (abre na linha do tempo), uma
    pessoa e a busca.
-4. `git add -A` e `git commit -m "Visual: direção B (Atlas)"`
-5. `git checkout main`, `git pull` e `git merge previa-visuais`
-6. `git push`. O GitHub Pages atualiza o site em um ou dois minutos.
+3. `git add -A`, `git commit -m "Visual: direção A (Catálogo)"` e `git push`.
+   O GitHub Pages atualiza o site em um ou dois minutos.
 
 O comando, nesta ordem:
 
@@ -90,7 +93,8 @@ O comando, nesta ordem:
 - roda o gerador, com o vault do disco ou o `--vault` que receber (o `?v=`
   do CSS novo sai certo, e o `img/og.jpg` é refeito se os números mudaram
   desde a prévia);
-- apaga a pasta `previa/` e o próprio comando, que só serve uma vez.
+- apaga a pasta `previa/` e o próprio comando (com `--manter-previa`, os
+  dois ficam).
 
 Não faz commit nem push. Para desfazer antes do commit:
 `git restore . && git clean -f css p`. Se o merge der conflito em
@@ -255,7 +259,8 @@ Precisa do Pillow com AVIF (`python -m pip install -U pillow`, versão 11.2+).
 index.html            casca: topo, menu, rodapé; o resto é montado pelo JS
 404.html              página de erro do GitHub Pages
 robots.txt, .nojekyll
-css/site.css          todo o visual (claro e escuro)
+css/site.css          visual de base (claro e escuro)
+css/direcao.css       visual da direção escolhida, carregado depois do site.css
 js/comum.js           dados, datas, retrato oval, busca (com outras grafias), menu, tema, compartilhar
 js/linha.js           linha do tempo, mapa do caminho no perfil, chance de ser antepassado
 js/arvore.js          desenhos: antepassados em caixas, família em volta, leque
@@ -281,11 +286,16 @@ antigos do artefato (`#p-12`) ainda abrem a pessoa certa.
 ## Decisões de visual
 
 <!-- visual:inicio · ferramentas/escolher_direcao.py troca este trecho pela direção escolhida -->
-- Visual de base (`css/site.css`), em uso até a escolha de uma das prévias:
-  livro de registro, com papel verde-acinzentado, tinta verde-escura e faixa
-  da "capa" verde no meio da capa do site e no rodapé.
-- Letras: Alegreya (títulos, peso 700 e 800, nada fino), Alegreya Sans (texto)
-  e Courier Prime (datas e rótulos, como certidão datilografada).
+- Direção escolhida: **B, Atlas**, aplicada em 25/12/2026.
+  Referência: o *Atlas Maior*, de Joan Blaeu (Amsterdã, 1662 a 1665), e, no
+  modo escuro, o *Atlas Coelestis*, de Johann Gabriel Doppelmayr (1742).
+  Pergaminho e tinta sépia, azul-marinho e creme no modo escuro; letras IM
+  Fell English e EB Garamond. Na linha do tempo, os anos correm na
+  vertical, com o mais antigo em cima.
+- O visual da direção fica em `css/direcao.css`, carregado depois do
+  `css/site.css` (o visual de base, verde, de livro de registro). O que ele
+  troca, como o formato do retrato, as cores do carimbo e as das linhas dos
+  avós, vale por cima do que está descrito abaixo.
 <!-- visual:fim -->
 - **Retrato oval** para todo mundo, como as molduras de foto antiga. Sem foto,
   as iniciais em itálico no mesmo oval, nunca um buraco.

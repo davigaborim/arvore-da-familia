@@ -1,0 +1,224 @@
+/* Direção B (Atlas), escolhida em 25/12/2026: cópia de previa/b/estilo.css
+   feita por ferramentas/escolher_direcao.py. */
+
+/* Prévia B, "Atlas".
+   Referências: o Atlas Maior de Joan Blaeu (Amsterdã, 1662-1665), com os
+   mapas coloridos à mão, cartela com moldura, rosa dos ventos e a borda
+   graduada; à noite, o Atlas Coelestis de Doppelmayr (1742), azul profundo
+   com traço dourado. A árvore vira um mapa: os anos são paralelos, mais
+   antigo ao norte, e cada linha dos avós é uma região pintada.
+   Carrega depois de css/site.css e só troca o necessário. */
+
+:root {
+  --papel: #efe3c8;
+  --folha: #f7efdc;
+  --folha-2: #e5d5b3;
+  --tinta: #2c1e10;
+  --tinta-2: #6a5338;
+  --linha: #2c1e1033;
+  --capa: #213a4c;
+  --capa-tinta: #f3e9d2;
+  --capa-2: #b9cfd8;
+  --lacre: #b02a1f;
+  --confirmado: #2f6b3a;
+  --provavel: #7b3f63;
+  --hipotese: #74634e; /* era #776650, 4,33:1 no papel */
+  --familia: #8e5a10; /* era #8f5b10, 4,49:1 no papel */
+  --l-pai-pai: #2c72b2;
+  --l-pai-mae: #a5690a;
+  --l-mae-pai: #ad3f6c;
+  --l-mae-mae: #3c8a3a;
+  --raio: 16px;
+  --raio-p: 12px;
+  --sombra: 0 1px 0 #2c1e1018, 0 10px 24px -16px #2c1e1060;
+  --f-titulo: "IM Fell English", "EB Garamond", Georgia, serif;
+  --f-texto: "EB Garamond", Georgia, "Times New Roman", serif;
+  --f-sc: "IM Fell English SC", "IM Fell English", Georgia, serif;
+  --f-dado: "EB Garamond", Georgia, serif;
+  --larg: 1180px;
+  --topo: 70px;
+  --borda-graduada: repeating-linear-gradient(90deg, var(--tinta) 0 22px, var(--papel) 22px 44px);
+}
+:root[data-tema="escuro"] {
+  --papel: #0f1a2b;
+  --folha: #15243a;
+  --folha-2: #1d2f49;
+  --tinta: #ecdfc2;
+  --tinta-2: #b9aa8a;
+  --linha: #ecdfc22e;
+  --capa: #0a1220;
+  --capa-tinta: #ecdfc2;
+  --capa-2: #e2c27a;
+  --lacre: #f0a45a;
+  --confirmado: #9fd09a;
+  --provavel: #e0a3c6;
+  --hipotese: #b8ab90;
+  --familia: #e8c071;
+  --l-pai-pai: #5b93c9;
+  --l-pai-mae: #c0902a;
+  --l-mae-pai: #d0688f;
+  --l-mae-mae: #56a447;
+  --sombra: 0 1px 0 #0006, 0 12px 28px -16px #000c;
+}
+
+body {
+  font: 500 19px/1.6 var(--f-texto);
+  background: var(--papel);
+  font-variant-numeric: oldstyle-nums;
+}
+h1, h2, h3, h4 { font-family: var(--f-titulo); font-weight: 400; letter-spacing: 0; line-height: 1.1; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.7rem); }
+h2 { font-size: clamp(1.65rem, 3vw, 2.3rem); }
+.dado { font-family: var(--f-dado); font-size: 1em; font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0; }
+.mudo { color: var(--tinta-2); }
+
+/* botões: cartela de borda dupla */
+.btn { border-radius: 999px; border: 1px solid var(--tinta); outline: 1px solid color-mix(in srgb, var(--tinta) 40%, transparent); outline-offset: 2px; font: 400 1.05rem/1.2 var(--f-sc); letter-spacing: .02em; padding: 8px 18px; }
+.btn.cheio { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+:root[data-tema="escuro"] .btn.cheio { background: var(--capa-2); border-color: var(--capa-2); color: #10192a; }
+.btn:hover { background: var(--folha-2); }
+.btn:focus-visible { outline: 3px solid var(--lacre); }
+
+/* ---------- cabeçalho com a borda graduada dos mapas ---------- */
+.topo { background: var(--papel); backdrop-filter: none; border-bottom: 0; }
+.topo::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--borda-graduada); border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--tinta); opacity: .85; }
+.marca b { font: 400 1.5rem/1 var(--f-titulo); }
+.marca svg { width: 34px; height: 34px; }
+.menu a { font: 400 1.05rem/1 var(--f-sc); padding: 8px 10px; border-radius: 999px; }
+.menu a:hover { background: var(--folha-2); }
+.menu a[aria-current="page"] { background: transparent; color: var(--lacre); box-shadow: inset 0 0 0 1px var(--lacre); }
+.busca input { border-radius: 999px; border: 1px solid var(--linha); background: var(--folha); font: italic 500 1.02rem var(--f-texto); }
+.resultados { border-radius: 16px; background: var(--folha); }
+.gaveta { background: var(--papel); }
+.gaveta nav a { font: 400 1.6rem/1.2 var(--f-titulo); }
+main { padding-top: 7px; }
+
+/* ---------- retrato: medalhão gravado ---------- */
+.retrato { background: var(--folha-2); box-shadow: inset 0 0 0 1px var(--tinta-2), 0 0 0 3px var(--folha), 0 0 0 4px var(--tinta-2); }
+.retrato .ini { font: italic 400 calc(var(--t) * .42)/1 var(--f-titulo); color: var(--tinta); }
+.retrato.grande { box-shadow: inset 0 0 0 1px var(--tinta-2), 0 0 0 6px var(--folha), 0 0 0 7px var(--tinta), 0 0 0 11px var(--folha), 0 0 0 12px var(--tinta-2); }
+.carimbo { font: 400 .95rem/1.2 var(--f-sc); letter-spacing: .06em; text-transform: none; border-radius: 999px; padding: 6px 14px; rotate: -2deg; }
+
+/* ---------- capa ---------- */
+@media (min-width: 861px) { .abertura .miolo { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); } }
+.abertura h1 { font-size: clamp(2.4rem, 5.4vw, 4.1rem); }
+.abertura .resumo { font-size: 1.2rem; font-style: italic; }
+.abertura .busca input { border-radius: 999px; font-size: 1.08rem; }
+.leque-casa { padding: 14px; border-radius: 24px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: 5px; background: color-mix(in srgb, var(--folha) 60%, transparent); }
+.faixa { background:
+    repeating-linear-gradient(0deg, transparent 0 9px, color-mix(in srgb, var(--capa-tinta) 7%, transparent) 9px 10px),
+    var(--capa); }
+.faixa h2 { font-style: italic; }
+.chegadas li { border-top-style: dotted; border-top-width: 2px; }
+.chegadas li::before { width: 14px; height: 14px; top: -8px; background: var(--capa); border: 2px solid var(--capa-tinta); }
+.chegadas .ano { font: 400 1.9rem/1 var(--f-titulo); }
+.cab-secao h2 { font-style: italic; }
+.cartao { border-radius: 18px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: -6px; padding: 20px 22px 18px; background: var(--folha); }
+.cartao:hover { translate: none; border-color: var(--tinta); }
+/* o filete de dentro usa outline: sem isto ele apagava o anel do foco */
+.cartao:focus-visible { outline: 3px solid var(--lacre); outline-offset: 2px; }
+.cartao h4 { font: 400 1.4rem/1.15 var(--f-titulo); }
+.secao + .secao > .miolo { border-top: 0; background: linear-gradient(var(--tinta-2), var(--tinta-2)) top / 100% 1px no-repeat; }
+
+/* ---------- textos ---------- */
+.pagina > .miolo > h1 { font-size: clamp(2.3rem, 5vw, 3.6rem); }
+.texto h2 { font-style: italic; }
+.abas a { border-radius: 999px; font: 400 1.05rem/1 var(--f-sc); }
+.abas a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); }
+.chips button { border-radius: 999px; font: 400 1rem/1 var(--f-sc); }
+.filtros select { font: 500 1rem var(--f-texto); }
+.grupo-letra { font: italic 400 1.8rem/1 var(--f-titulo); }
+.paises h2 { font-style: italic; border-bottom: 1px solid var(--tinta); }
+
+/* ---------- página da pessoa ---------- */
+.ficha-cab h1 { font-size: clamp(2.1rem, 4.8vw, 3.4rem); }
+.ficha-cab .par { font-style: italic; font-size: 1.22rem; }
+.ficha-cab .vida { font: 500 1.12rem/1.3 var(--f-texto); font-variant-numeric: lining-nums; }
+.historia-tt { font: italic 400 clamp(1.4rem, 2.6vw, 1.8rem)/1.3 var(--f-titulo); }
+.epoca { border-left: 0; border-radius: 18px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: -6px; }
+.epoca h2 { font-style: italic; }
+.familia-bloco { border-radius: 18px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: -6px; }
+.familia-bloco h3 { font: 400 1.15rem/1.2 var(--f-sc); color: var(--tinta-2); }
+.pessoa-linha .nm { font-weight: 600; }
+@media (max-width: 640px) {
+  .ficha-cab { grid-template-columns: 92px minmax(0, 1fr); align-items: start; justify-items: stretch; gap: 14px 20px; }
+  .ficha-cab .retrato.grande { --t: 82px; }
+  .ficha-cab > div { display: contents; }
+  .ficha-cab h1 { grid-column: 2; grid-row: 1; align-self: center; font-size: 1.95rem; margin: 0; }
+  .ficha-cab > div > :not(h1) { grid-column: 1 / -1; }
+}
+
+/* o caminho: cartela à esquerda, mapa emoldurado à direita */
+.caminho { grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 20px 34px; }
+.caminho-txt { padding: 22px 22px 18px; border-radius: 22px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: -7px; background: var(--folha); }
+.caminho-txt h2 { font-style: italic; font-size: 1.6rem; text-align: center; }
+.chance { text-align: center; font-style: italic; }
+.chance b { font: 400 3.6rem/1 var(--f-titulo); color: var(--lacre); font-style: normal; font-variant-numeric: lining-nums; }
+.chance-explica { font-size: 1rem; }
+.chance-linhas button { border-radius: 999px; font: 500 1rem/1.25 var(--f-texto); background: var(--papel); }
+.chance-linhas b { font-family: var(--f-texto); font-variant-numeric: lining-nums; }
+.num-linha { font: 400 .95rem/1 var(--f-titulo); }
+.caminho-mapa { border-radius: 22px; border: 1px solid var(--tinta); outline: 1px solid var(--tinta-2); outline-offset: -8px; background: color-mix(in srgb, var(--folha) 50%, var(--papel)); height: 600px; }
+.caminho-mapa::before { content: ""; position: absolute; bottom: 16px; right: 66px; width: 70px; height: 70px; z-index: 1; pointer-events: none; opacity: .55; background: var(--rosa) center / contain no-repeat; }
+.acoes-palco .btn { background: var(--folha); box-shadow: var(--sombra); }
+.zoom-ctl .ico { background: var(--folha); border: 1px solid var(--tinta-2); }
+.trilha { border-radius: 18px; font: 500 .98rem/1.3 var(--f-texto); }
+.trilha .rot { font: 400 1rem var(--f-sc); }
+@media (max-width: 960px) {
+  .caminho { grid-template-columns: 1fr; }
+  .caminho-mapa { height: min(640px, 80vh); }
+}
+
+/* rosa dos ventos (só desenho) */
+:root { --rosa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%232c1e10' stroke-width='1.2'%3E%3Ccircle cx='50' cy='50' r='34'/%3E%3Ccircle cx='50' cy='50' r='30' stroke-width='.6'/%3E%3C/g%3E%3Cpath d='M50 4 56 50 50 96 44 50Z' fill='%232c1e10'/%3E%3Cpath d='M4 50 50 44 96 50 50 56Z' fill='%23efe3c8' stroke='%232c1e10' stroke-width='1.2'/%3E%3Cpath d='M22 22 52 48 78 78 48 52Z' fill='none' stroke='%232c1e10' stroke-width='.9'/%3E%3Cpath d='M78 22 52 52 22 78 48 48Z' fill='none' stroke='%232c1e10' stroke-width='.9'/%3E%3Ctext x='50' y='3' font-family='Georgia' font-size='9' text-anchor='middle' dominant-baseline='hanging' fill='%232c1e10'%3EN%3C/text%3E%3C/svg%3E"); }
+:root[data-tema="escuro"] { --rosa: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23ecdfc2' stroke-width='1.2'%3E%3Ccircle cx='50' cy='50' r='34'/%3E%3Ccircle cx='50' cy='50' r='30' stroke-width='.6'/%3E%3C/g%3E%3Cpath d='M50 4 56 50 50 96 44 50Z' fill='%23ecdfc2'/%3E%3Cpath d='M4 50 50 44 96 50 50 56Z' fill='%230f1a2b' stroke='%23ecdfc2' stroke-width='1.2'/%3E%3Cpath d='M22 22 52 48 78 78 48 52Z' fill='none' stroke='%23ecdfc2' stroke-width='.9'/%3E%3Cpath d='M78 22 52 52 22 78 48 48Z' fill='none' stroke='%23ecdfc2' stroke-width='.9'/%3E%3Ctext x='50' y='3' font-family='Georgia' font-size='9' text-anchor='middle' dominant-baseline='hanging' fill='%23ecdfc2'%3EN%3C/text%3E%3C/svg%3E"); }
+
+/* ---------- árvore ---------- */
+.barra-arvore { background: transparent; border-bottom: 1px solid var(--tinta-2); }
+.barra-arvore h1 { font-size: 1.6rem; font-style: italic; }
+.seg { border: 1px solid var(--tinta); outline: 1px solid var(--linha); outline-offset: 2px; }
+.seg button { font: 400 1.05rem/1 var(--f-sc); }
+.palco { background: transparent; }
+.palco-tempo::before { content: ""; position: absolute; bottom: 16px; right: 70px; width: 84px; height: 84px; z-index: 1; pointer-events: none; opacity: .5; background: var(--rosa) center / contain no-repeat; }
+.caixa { border-radius: 16px; background: var(--folha); border-color: var(--tinta-2); }
+.caixa.raiz { background: var(--capa); color: var(--capa-tinta); }
+.painel { background: var(--folha); border-left: 1px solid var(--tinta-2); }
+.painel h2 { font-size: 1.7rem; }
+.chave { background: transparent; font: italic 500 1rem var(--f-texto); border-top: 1px solid var(--tinta-2); }
+.leque path { stroke: var(--folha); }
+.leque text { font-family: var(--f-texto); font-weight: 600; }
+.leque .centro-nome { font-family: var(--f-titulo); font-weight: 400; }
+
+/* ---------- linha do tempo como mapa ---------- */
+.lt-manchas { display: inline; opacity: .17; }
+.lt-svg.tem-aceso .lt-manchas { opacity: .07; }
+.mancha { fill: var(--tinta-2); }
+.mancha.l-pai-pai { fill: var(--l-pai-pai); } .mancha.l-pai-mae { fill: var(--l-pai-mae); }
+.mancha.l-mae-pai { fill: var(--l-mae-pai); } .mancha.l-mae-mae { fill: var(--l-mae-mae); }
+.mancha.l-hoje { fill: transparent; }
+.lt .ano-linha { stroke: color-mix(in srgb, var(--tinta) 16%, transparent); stroke-dasharray: 1 5; stroke-linecap: round; stroke-width: 1.2; }
+.lt .ano-linha.seculo { stroke: color-mix(in srgb, var(--tinta) 45%, transparent); stroke-dasharray: none; stroke-width: 1; }
+.lt .ano { font: italic 500 15px/1 var(--f-texto); fill: var(--tinta); font-variant-numeric: lining-nums; }
+.lt .fio { stroke: var(--tinta); stroke-width: 1; opacity: .5; }
+.lt .fio.on { stroke: var(--lacre); stroke-width: 2.8; opacity: 1; }
+.bola { fill: var(--folha); stroke: var(--cor); stroke-width: 2; }
+.bola.c-confirmado { fill: var(--cor); stroke: var(--folha); stroke-width: 1.4; }
+.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 50%, var(--folha)); stroke: var(--cor); }
+.bola.c-raiz { fill: var(--lacre); stroke: var(--folha); stroke-width: 2.5; }
+.lt .nome { font: italic 500 14px/1 var(--f-texto); stroke: var(--papel); }
+.lt .nome.on { font: italic 600 15.5px/1 var(--f-texto); }
+.lt .nome.n-raiz { font: 400 15px/1 var(--f-sc); }
+.lt-dica { border-radius: 14px; font-family: var(--f-texto); font-size: 1rem; border: 1px solid var(--tinta-2); }
+.lt-dica b { font: 400 1.15rem/1.2 var(--f-titulo); }
+.chave .chave-bola .bola.c-confirmado { stroke: var(--cor); }
+
+/* ---------- rodapé: o mar ---------- */
+.rodape { position: relative; margin-top: 7px; background:
+    repeating-linear-gradient(0deg, transparent 0 9px, color-mix(in srgb, var(--capa-tinta) 6%, transparent) 9px 10px),
+    var(--capa); }
+.rodape::before { content: ""; position: absolute; left: 0; right: 0; top: -7px; height: 7px; background: var(--borda-graduada); border-top: 1px solid var(--tinta); border-bottom: 1px solid var(--tinta); opacity: .85; }
+.rodape b { font: 400 1.6rem/1.1 var(--f-titulo); }
+.rodape nav a { font: 400 1.05rem var(--f-sc); }
+@media (max-width: 420px) { .seg button { font-size: .9rem; padding: 4px 7px; letter-spacing: 0; } }
+/* a rosa dos ventos é só enfeite: some na tela estreita, onde ocuparia o lugar das bolinhas */
+@media (max-width: 600px) { .caminho-mapa::before, .palco-tempo::before { display: none; } }
