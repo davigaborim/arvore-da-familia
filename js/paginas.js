@@ -518,6 +518,8 @@
       // os botões de zoom do Leaflet vêm com "Zoom in" e "Zoom out" (nome e dica) em inglês
       const mapa = L.map(caixa, { scrollWheelZoom: false, worldCopyJump: true, zoomControl: false });
       L.control.zoom({ zoomInTitle: "Aproximar", zoomOutTitle: "Afastar" }).addTo(mapa);
+      // e o × do balão de cada lugar vem como "Close popup"
+      mapa.on("popupopen", (e) => { const x = e.popup.getElement()?.querySelector(".leaflet-popup-close-button"); if (x) { x.setAttribute("aria-label", "Fechar"); x.title = "Fechar"; } });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 18, className: escuro ? "mapa-escuro" : "mapa-claro",
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
