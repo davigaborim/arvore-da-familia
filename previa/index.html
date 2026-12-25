@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Árvore da família · três visuais</title>
+<link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --fundo: #f4f4f2;
+    --texto: #1b1b1a;
+    --texto-2: #5c5c58;
+    --regua: #d6d6d1;
+    --moldura: #c9c9c3;
+    --botao: #1b1b1a;
+    --botao-texto: #ffffff;
+    color-scheme: light dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fundo: #161615;
+      --texto: #ececea;
+      --texto-2: #a5a5a0;
+      --regua: #33332f;
+      --moldura: #45453f;
+      --botao: #ececea;
+      --botao-texto: #161615;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fundo);
+    color: var(--texto);
+    font: 400 16px/1.55 system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  a { color: inherit; }
+  .miolo { max-width: 1400px; margin: 0 auto; padding: 40px 40px 56px; }
+  header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 32px;
+    padding-bottom: 24px; border-bottom: 1px solid var(--regua); }
+  h1 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; margin: 0 0 8px; }
+  header p { margin: 0; max-width: 62ch; color: var(--texto-2); }
+  .tela { display: inline-flex; border: 1px solid var(--moldura); border-radius: 8px; padding: 3px; gap: 3px; }
+  .tela button { font: inherit; font-size: .9375rem; border: 0; border-radius: 6px; padding: 7px 14px; min-height: 40px;
+    background: transparent; color: var(--texto); cursor: pointer; }
+  .tela button[aria-pressed="true"] { background: var(--botao); color: var(--botao-texto); }
+  .tela button:focus-visible, .abrir:focus-visible, figure a:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+  .colunas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 32px; }
+  .direcao { display: flex; flex-direction: column; min-width: 0; }
+  /* as imagens das três ficam na mesma altura, mesmo com textos de tamanhos diferentes */
+  @supports (grid-template-rows: subgrid) {
+    @media (min-width: 1081px) {
+      .direcao { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; }
+    }
+  }
+  h2 { font-size: 1.375rem; line-height: 1.25; font-weight: 700; margin: 0 0 10px; }
+  .ref { margin: 0 0 12px; }
+  .ref a { text-underline-offset: 2px; }
+  dl { margin: 0 0 20px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-content: start; font-size: .9375rem; }
+  dt { color: var(--texto-2); }
+  dd { margin: 0; }
+  .telas { display: grid; gap: 16px; margin-bottom: 20px; }
+  html[data-tela="celular"] .telas { grid-template-columns: 1fr 1fr; gap: 12px; }
+  figure { margin: 0; }
+  figure a { display: block; border: 1px solid var(--moldura); border-radius: 8px; overflow: hidden; background: #fff; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { font-size: .875rem; color: var(--texto-2); margin-top: 6px; }
+  .so-celular { display: none !important; }
+  html[data-tela="celular"] .so-celular { display: block !important; }
+  html[data-tela="celular"] .so-computador { display: none !important; }
+  .pe { margin-top: auto; }
+  .abrir { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px;
+    background: var(--botao); color: var(--botao-texto); font-weight: 600; text-decoration: none; }
+  .comando { margin: 14px 0 0; font-size: .875rem; color: var(--texto-2); }
+  code { font: .875rem/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--texto);
+    overflow-wrap: anywhere; }
+  .comando code { display: block; margin-top: 2px; }
+  footer { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--regua); color: var(--texto-2); font-size: .9375rem; }
+  footer p { margin: 0; max-width: 75ch; }
+  @media (max-width: 1080px) {
+    .colunas { grid-template-columns: 1fr; gap: 0; }
+    .direcao { padding: 32px 0; border-bottom: 1px solid var(--regua); }
+    .direcao:first-child { padding-top: 0; }
+    .direcao:last-child { border-bottom: 0; padding-bottom: 0; }
+    .telas, html[data-tela="celular"] .telas { max-width: 760px; }
+  }
+  @media (max-width: 600px) {
+    .miolo { padding: 24px 18px 40px; }
+    h1 { font-size: 1.5rem; }
+    header { align-items: start; }
+  }
+</style>
+</head>
+<body>
+<main class="miolo">
+  <header>
+    <div>
+      <h1>Três visuais para a árvore da família</h1>
+      <p>As três prévias têm os mesmos dados e as mesmas páginas e diferem apenas no visual.</p>
+    </div>
+    <div class="tela" role="group" aria-label="Tamanho da tela nas imagens">
+      <button type="button" data-tela="computador" aria-pressed="true">Computador</button>
+      <button type="button" data-tela="celular" aria-pressed="false">Celular</button>
+    </div>
+  </header>
+
+  <div class="colunas">
+    <section class="direcao" aria-labelledby="t-a">
+      <h2 id="t-a">A · Catálogo</h2>
+      <p class="ref">Referência: as páginas de ensaio da <a href="https://publicdomainreview.org/">The Public Domain Review</a> e o <i>A Chart of Biography</i>, de Joseph Priestley (1765).</p>
+      <dl>
+        <dt>Linha do tempo</dt><dd>anos na horizontal; no celular, na vertical</dd>
+        <dt>Letras</dt><dd>Libre Caslon Text e Source Sans 3</dd>
+        <dt>Cores</dt><dd>papel creme e tinta preta, com vermelho nos destaques</dd>
+      </dl>
+      <div class="telas">
+        <figure>
+          <a href="a/index.html#/arvore/tempo/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/a-linha-computador.webp" width="960" height="600" alt="Prévia A no computador: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+            <img class="so-celular" src="miniaturas/a-linha-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia A no celular: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+          </a>
+          <figcaption>Linha do tempo</figcaption>
+        </figure>
+        <figure>
+          <a href="a/index.html#/pessoa/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/a-perfil-computador.webp" width="960" height="600" loading="lazy" alt="Prévia A no computador: perfil de Fernão Dias Paes, o Velho">
+            <img class="so-celular" src="miniaturas/a-perfil-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia A no celular: perfil de Fernão Dias Paes, o Velho">
+          </a>
+          <figcaption>Perfil de Fernão Dias Paes, o Velho</figcaption>
+        </figure>
+      </div>
+      <div class="pe">
+        <a class="abrir" href="a/index.html">Abrir a prévia A</a>
+        <p class="comando">Para aplicar: <code>python ferramentas/escolher_direcao.py a</code></p>
+      </div>
+    </section>
+
+    <section class="direcao" aria-labelledby="t-b">
+      <h2 id="t-b">B · Atlas</h2>
+      <p class="ref">Referência: o <i>Atlas Maior</i>, de Joan Blaeu (Amsterdã, 1662 a 1665), e, no modo escuro, o <i>Atlas Coelestis</i>, de Johann Gabriel Doppelmayr (1742).</p>
+      <dl>
+        <dt>Linha do tempo</dt><dd>anos na vertical, o mais antigo em cima</dd>
+        <dt>Letras</dt><dd>IM Fell English e EB Garamond</dd>
+        <dt>Cores</dt><dd>pergaminho e tinta sépia; no modo escuro, azul-marinho e creme</dd>
+      </dl>
+      <div class="telas">
+        <figure>
+          <a href="b/index.html#/arvore/tempo/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/b-linha-computador.webp" width="960" height="600" alt="Prévia B no computador: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+            <img class="so-celular" src="miniaturas/b-linha-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia B no celular: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+          </a>
+          <figcaption>Linha do tempo</figcaption>
+        </figure>
+        <figure>
+          <a href="b/index.html#/pessoa/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/b-perfil-computador.webp" width="960" height="600" loading="lazy" alt="Prévia B no computador: perfil de Fernão Dias Paes, o Velho">
+            <img class="so-celular" src="miniaturas/b-perfil-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia B no celular: perfil de Fernão Dias Paes, o Velho">
+          </a>
+          <figcaption>Perfil de Fernão Dias Paes, o Velho</figcaption>
+        </figure>
+      </div>
+      <div class="pe">
+        <a class="abrir" href="b/index.html">Abrir a prévia B</a>
+        <p class="comando">Para aplicar: <code>python ferramentas/escolher_direcao.py b</code></p>
+      </div>
+    </section>
+
+    <section class="direcao" aria-labelledby="t-c">
+      <h2 id="t-c">C · Explorador</h2>
+      <p class="ref">Referência: o <a href="https://www.gapminder.org/tools/">Gapminder Tools</a>, o gráfico de bolhas de Hans Rosling.</p>
+      <dl>
+        <dt>Linha do tempo</dt><dd>anéis por período, com Davi no centro; as bolinhas podem ser coloridas pela chance de ser antepassado</dd>
+        <dt>Letras</dt><dd>IBM Plex Sans e IBM Plex Mono</dd>
+        <dt>Cores</dt><dd>fundo cinza-claro e cores das quatro linhas dos avós testadas para daltonismo</dd>
+        <dt>Menu</dt><dd>na lateral, no computador</dd>
+      </dl>
+      <div class="telas">
+        <figure>
+          <a href="c/index.html#/arvore/tempo/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/c-linha-computador.webp" width="960" height="600" alt="Prévia C no computador: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+            <img class="so-celular" src="miniaturas/c-linha-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia C no celular: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+          </a>
+          <figcaption>Linha do tempo</figcaption>
+        </figure>
+        <figure>
+          <a href="c/index.html#/pessoa/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/c-perfil-computador.webp" width="960" height="600" loading="lazy" alt="Prévia C no computador: perfil de Fernão Dias Paes, o Velho">
+            <img class="so-celular" src="miniaturas/c-perfil-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia C no celular: perfil de Fernão Dias Paes, o Velho">
+          </a>
+          <figcaption>Perfil de Fernão Dias Paes, o Velho</figcaption>
+        </figure>
+      </div>
+      <div class="pe">
+        <a class="abrir" href="c/index.html">Abrir a prévia C</a>
+        <p class="comando">Para aplicar: <code>python ferramentas/escolher_direcao.py c</code></p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <p>O comando aplica o visual escolhido ao site no computador, sem publicar. O passo a passo para publicar está no <code>LEIA-ME.md</code>, na seção “Escolher o visual e publicar”.</p>
+  </footer>
+</main>
+<script>
+  // imagens do celular por padrão em tela estreita; o botão troca
+  (function () {
+    var raiz = document.documentElement, botoes = document.querySelectorAll(".tela button");
+    function mostra(t) {
+      raiz.dataset.tela = t;
+      for (var i = 0; i < botoes.length; i++) botoes[i].setAttribute("aria-pressed", String(botoes[i].dataset.tela === t));
+    }
+    if (matchMedia("(max-width: 600px)").matches) mostra("celular");
+    for (var i = 0; i < botoes.length; i++) botoes[i].addEventListener("click", function () { mostra(this.dataset.tela); });
+  })();
+</script>
+</body>
+</html>
