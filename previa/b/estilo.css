@@ -112,6 +112,8 @@ main { padding-top: 7px; }
 .cab-secao h2 { font-style: italic; }
 .cartao { border-radius: 18px; border: 1px solid var(--tinta-2); outline: 1px solid var(--linha); outline-offset: -6px; padding: 20px 22px 18px; background: var(--folha); }
 .cartao:hover { translate: none; border-color: var(--tinta); }
+/* o filete de dentro usa outline: sem isto ele apagava o anel do foco */
+.cartao:focus-visible { outline: 3px solid var(--lacre); outline-offset: 2px; }
 .cartao h4 { font: 400 1.4rem/1.15 var(--f-titulo); }
 .secao + .secao > .miolo { border-top: 0; background: linear-gradient(var(--tinta-2), var(--tinta-2)) top / 100% 1px no-repeat; }
 
