@@ -452,6 +452,9 @@ a.pessoa-linha:hover { background: var(--folha-2); color: inherit; }
   }
   /* some da tela, mas continua sendo o título da página para o leitor de tela */
   .barra-arvore h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* escondido, não precisa da letra própria da direção (na B, o itálico do
+     IM Fell, 57 KB a mais só para ele) */
+  .arvore-pag .barra-arvore h1 { font: inherit; }
   .seg button { padding: 4px 11px; }
 }
 
