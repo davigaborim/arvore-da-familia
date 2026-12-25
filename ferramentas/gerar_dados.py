@@ -234,7 +234,7 @@ class MD:
         def wiki(m):
             alvo, rot = m.group(1).strip(), (m.group(2) or m.group(1)).strip()
             if alvo in self.pessoas:
-                return guardar(f'<a href="#/pessoa/{alvo}">{html.escape(rot)}</a>')
+                return guardar(f'<a href="#/pessoa/{html.escape(urllib.parse.quote(alvo))}">{html.escape(rot)}</a>')
             if alvo in self.rotas:
                 return guardar(f'<a href="{self.rotas[alvo]}">{html.escape(rot)}</a>')
             return guardar(html.escape(rot))
@@ -802,7 +802,10 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         for velho, novo in json.loads(ler(arq_ap)).items():
             if velho.startswith("_"):
                 continue
-            if novo not in ids:
+            if not re.fullmatch(r"[\w-][\w.-]*", velho):
+                # o id antigo vira nome de arquivo em p/: "../index" escreveria fora da pasta
+                AVISOS.append(f"apelidos.json: {velho!r} não serve de id (só letras, números, hífen e ponto); ignorado")
+            elif novo not in ids:
                 AVISOS.append(f"apelidos.json: {velho} aponta para {novo}, que não existe")
             elif velho in ids:
                 AVISOS.append(f"apelidos.json: {velho} voltou a existir como ficha; o apelido foi ignorado")
@@ -903,10 +906,13 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
         if (RAIZ / "img" / "p" / f"{alvo_id}.png").exists():
             img = f"{site_url}img/p/{urllib.parse.quote(alvo_id)}.png"
         if pid in retratos:
-            img = f"{site_url}fotos/{retratos[pid]['arquivo']}-retrato.jpg"
+            img = f"{site_url}fotos/{urllib.parse.quote(retratos[pid]['arquivo'])}-retrato.jpg"
+        img = html.escape(img)
+        url_p = html.escape(f"{site_url}p/{urllib.parse.quote(pid)}.html")
         t = html.escape(o["n"])
         d = html.escape(desc)
-        alvo = f"../#/pessoa/{urllib.parse.quote(destino.get(pid, pid))}"
+        alvo_url = f"../#/pessoa/{urllib.parse.quote(destino.get(pid, pid))}"
+        alvo = html.escape(alvo_url)
         (pasta / f"{pid}.html").write_text(f"""<!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
@@ -916,10 +922,10 @@ def paginas_pessoa(dados: dict, site_url: str) -> int:
 <meta property="og:title" content="{t}">
 <meta property="og:description" content="{d}">
 <meta property="og:image" content="{img}">
-<meta property="og:url" content="{site_url}p/{pid}.html">
+<meta property="og:url" content="{url_p}">
 <meta http-equiv="refresh" content="0; url={alvo}">
 <link rel="canonical" href="{alvo}">
-<script>location.replace({json.dumps(alvo)})</script>
+<script>location.replace({json.dumps(alvo_url)})</script>
 </head><body><p><a href="{alvo}">{t}</a></p></body></html>
 """, encoding="utf-8")
     return len(paginas)

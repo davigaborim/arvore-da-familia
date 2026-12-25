@@ -91,7 +91,7 @@
   };
   /* <picture> com avif, webp e jpg; o navegador escolhe */
   A.picture = (f, tipo, alt, extra = "") => {
-    const base = `${A.BASE}fotos/${f.arquivo}-${tipo}`;
+    const base = esc(`${A.BASE}fotos/${f.arquivo}-${tipo}`);
     const [w, h] = tipo === "retrato" ? [320, 400] : tipo === "media" ? f.media || [800, 1000] : f.grande || [1600, 2000];
     return `<picture><source type="image/avif" srcset="${base}.avif"><source type="image/webp" srcset="${base}.webp">` +
       `<img src="${base}.jpg" width="${w}" height="${h}" alt="${esc(alt)}" loading="lazy" decoding="async" ${extra}></picture>`;
