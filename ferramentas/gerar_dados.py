@@ -521,6 +521,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
             if p[k] and p[k]["id"] not in ids:
                 AVISOS.append(f"{p['id']}: {k} aponta para ficha que não existe ({p[k]['id']})")
                 p[k] = None
+    quebra_ciclos(pessoas, raiz)
 
     # filhos e cônjuges nos dois sentidos
     for p in pessoas.values():
@@ -758,6 +759,37 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         "fotos": fotos,
         "apelidos": apelidos,
     }
+
+
+def quebra_ciclos(pessoas: dict, raiz: str) -> None:
+    """Descarta o elo de pai ou mãe que faria alguém ser antepassado de si
+    mesmo (erro de ficha: A é pai de B e B é pai de A). Sem isso a numeração
+    de antepassados nunca termina e o gerador trava. A busca começa por Davi,
+    então o elo descartado é o de cima, o que volta para baixo."""
+    estado = {}  # 1 = no caminho atual, 2 = já visto por inteiro
+    for inicio in [raiz] + sorted(pessoas):
+        if inicio in estado:
+            continue
+        estado[inicio] = 1
+        pilha = [(inicio, iter(("pai", "mae")))]
+        while pilha:
+            pid, ks = pilha[-1]
+            k = next(ks, None)
+            if k is None:
+                estado[pid] = 2
+                pilha.pop()
+                continue
+            elo = pessoas[pid][k]
+            if not elo:
+                continue
+            alvo = elo["id"]
+            if estado.get(alvo) == 1:
+                AVISOS.append(f"{pid}: {k} ({alvo}) fecha um ciclo (a pessoa seria antepassada de si mesma); "
+                              "o elo foi ignorado. Confira as duas fichas")
+                pessoas[pid][k] = None
+            elif alvo not in estado:
+                estado[alvo] = 1
+                pilha.append((alvo, iter(("pai", "mae"))))
 
 
 def _ano(s: str):
