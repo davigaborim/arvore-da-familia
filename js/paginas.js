@@ -366,7 +366,7 @@
         if (filtro.c && p.c !== filtro.c) return false;
         if (q) {
           const n = A.semAcento(p.n), ft = n.split(/[\s,()]+/).map(A.fon);
-          if (!q.split(/\s+/).every((t) => n.includes(t) || (t.length >= 3 && ft.some((k) => k.startsWith(A.fon(t)))))) return false;
+          if (!q.split(/\s+/).every((t) => n.includes(t) || (A.fon(t).length >= 3 && ft.some((k) => k.startsWith(A.fon(t)))))) return false;
         }
         return true;
       });

@@ -140,7 +140,7 @@
         if (/^\d{3,4}$/.test(t)) { if (it.ano.startsWith(t)) pontos += 2; else { ok = false; break; } continue; }
         const i = it.toks.findIndex((k) => k.startsWith(t));
         if (i === 0) pontos += 4; else if (i > 0) pontos += 2; else if (it.n.includes(t)) pontos += 1;
-        else if (t.length >= 3 && it.ftoks.some((k) => k.startsWith(fon(t)))) pontos += 0.8; // outra grafia
+        else if (fon(t).length >= 3 && it.ftoks.some((k) => k.startsWith(fon(t)))) pontos += 0.8; // outra grafia; 3 letras depois de simplificar, senão "zzzz" vira "s" e acha todo S
         else { ok = false; break; }
       }
       if (ok) res.push([pontos - it.g * 0.05, it.id]);
