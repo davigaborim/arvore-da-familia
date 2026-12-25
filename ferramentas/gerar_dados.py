@@ -108,14 +108,37 @@ def sem_acento(s: str) -> str:
 
 
 def ler(p: Path) -> str:
-    return p.read_text(encoding="utf-8-sig")
+    try:
+        return p.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        # arquivo salvo em outra codificação (o Bloco de Notas antigo grava em ANSI)
+        AVISOS.append(f"{p.name}: o arquivo não está em UTF-8; li como Windows-1252. Salve-o em UTF-8")
+        return p.read_bytes().decode("cp1252", errors="replace")
 
 
-def frontmatter(txt: str) -> tuple[dict, str]:
+def ler_nota(arq: Path) -> str:
+    """Nota de texto da árvore; se faltar, avisa e devolve vazio em vez de parar."""
+    if not arq.exists():
+        AVISOS.append(f"faltou a nota {arq.name}; a parte do site que vem dela fica vazia")
+        return ""
+    return ler(arq)
+
+
+def frontmatter(txt: str, onde: str = "") -> tuple[dict, str]:
     if not txt.startswith("---"):
         return {}, txt
     fim = txt.find("\n---", 3)
-    bloco, corpo = txt[3:fim], txt[fim + 4:]
+    if fim < 0:
+        # sem o '---' de fechar: o bloco vai até a primeira linha em branco ou o primeiro título
+        linhas = txt.split("\n")
+        k = 1
+        while k < len(linhas) and linhas[k].strip() and not linhas[k].startswith("#"):
+            k += 1
+        if onde:
+            AVISOS.append(f"{onde}: o frontmatter não tem o '---' de fechar; li até a primeira linha em branco")
+        bloco, corpo = "\n".join(linhas[1:k]), "\n".join(linhas[k:])
+    else:
+        bloco, corpo = txt[3:fim], txt[fim + 4:]
     dados = {}
     for linha in bloco.splitlines():
         m = re.match(r"^([A-Za-z_]+):\s*(.*)$", linha)
@@ -135,7 +158,7 @@ def secoes(corpo: str) -> dict[str, str]:
         m = re.match(r"^##\s+(.+?)\s*$", linha)
         if m and not linha.startswith("###"):
             atual = m.group(1)
-            partes[atual] = []
+            partes.setdefault(atual, [])  # seção repetida soma, em vez de apagar a primeira
             continue
         partes[atual].append(linha)
     return {k: "\n".join(v).strip() for k, v in partes.items()}
@@ -392,7 +415,7 @@ def ler_fichas(dir_pessoas: Path, ramos_cfg: dict) -> dict:
                           "O id é o nome do arquivo; a segunda foi ignorada. Renomeie uma delas (com o ano no fim)")
             continue
         vistos[pid.lower()] = "/".join(rel)
-        fm, corpo = frontmatter(ler(arq))
+        fm, corpo = frontmatter(ler(arq), "/".join(rel))
         sec = secoes(corpo)
         lado = LADOS.get(rel[0], "outro")
         ramo = rel[1] if len(rel) > 2 else (rel[0] if lado == "hoje" else "")
@@ -497,6 +520,8 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         sys.exit(f"Não achei a pasta da árvore em {base}. Use --vault.")
     ramos_cfg = json.loads(ler(FERR / "ramos.json"))
     pessoas = ler_fichas(base / "Pessoas", ramos_cfg)
+    if not pessoas:
+        sys.exit(f"Nenhuma ficha em {base / 'Pessoas'}. Confira o --vault.")
     ids = set(pessoas)
 
     rotas = {
@@ -507,7 +532,11 @@ def montar(vault: Path, geocodificar: bool) -> dict:
     md = MD(ids, rotas)
 
     # quem é a raiz (Davi)
-    raiz = next((k for k, v in pessoas.items() if v["geracao"] == 0), None) or next(iter(pessoas))
+    zeros = [k for k, v in pessoas.items() if v["geracao"] == 0]
+    raiz = zeros[0] if zeros else next(iter(pessoas))
+    if len(zeros) != 1:
+        AVISOS.append(f"{'nenhuma ficha' if not zeros else str(len(zeros)) + ' fichas'} com 'geracao: 0'; "
+                      f"a árvore parte de {raiz}")
 
     # pais vindos de "Pais:" (parentes de hoje)
     for p in pessoas.values():
@@ -542,6 +571,11 @@ def montar(vault: Path, geocodificar: bool) -> dict:
                 pessoas[cid]["conjuges"].append({"id": p["id"], "rotulo": "Casou com"})
     for p in pessoas.values():
         p["filhos"] = [f for f in dict.fromkeys(p["filhos"]) if f in ids]
+        for f in p["filhos"]:
+            q = pessoas[f]
+            if p["id"] not in {x["id"] for x in (q["pai"], q["mae"]) if x}:
+                AVISOS.append(f"{p['id']} lista {f} entre os filhos, mas a ficha de {f} não tem {p['id']} "
+                              "como Pai ou Mãe; o elo de pai e mãe só vale quando está na ficha do filho")
         p["conjuges"] = [c for c in p["conjuges"] if c.get("id", "x") in ids or "nome" in c]
         # pai e mãe do mesmo filho viram cônjuges, se a ficha não disse
     for p in pessoas.values():
@@ -627,10 +661,10 @@ def montar(vault: Path, geocodificar: bool) -> dict:
 
     # textos longos das notas
     def pagina(nome: str, nivel_h: int = 0) -> dict:
-        arq = base / f"{nome}.md"
-        if not arq.exists():
+        txt = ler_nota(base / f"{nome}.md")
+        if not txt:
             return {}
-        fm, corpo = frontmatter(ler(arq))
+        fm, corpo = frontmatter(txt, f"{nome}.md")
         corpo = re.sub(r"^#\s+.*\n", "", corpo, count=1)
         corpo = limpar_privado(corpo, nome)
         return {"titulo": fm.get("title", nome), "html": md.bloco(corpo, nivel_h)}
@@ -644,7 +678,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
         "fontes": pagina("Fontes-da-Arvore"),
     }
     # história de cada ramo: a seção de mesmo nome em Historia-da-Familia
-    _, hist = frontmatter(ler(base / "Historia-da-Familia.md"))
+    _, hist = frontmatter(ler(base / "Historia-da-Familia.md")) if (base / "Historia-da-Familia.md").exists() else ({}, "")
     hsec = secoes(hist)
     for r in ramos:
         alvo = r.get("historia") or r["nome"]
@@ -653,7 +687,7 @@ def montar(vault: Path, geocodificar: bool) -> dict:
 
     # chegadas (para a linha do tempo da página inicial)
     chegadas = []
-    _, cheg = frontmatter(ler(base / "Chegada-da-Familia-ao-Brasil.md"))
+    _, cheg = frontmatter(ler(base / "Chegada-da-Familia-ao-Brasil.md")) if (base / "Chegada-da-Familia-ao-Brasil.md").exists() else ({}, "")
     for nome_s, txt in secoes(cheg).items():
         m = re.match(r"^(.*?),\s*(em|entre|até)\s+(.*)$", nome_s)
         if not m:

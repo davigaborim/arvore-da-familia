@@ -92,12 +92,15 @@ Nada disso se edita à mão: muda a ficha e roda o gerador.
      `Outros filhos conhecidos` (texto). A certeza do elo vai entre
      parênteses depois do link: `[[Joaquim-Fernandes-Trovao|Joaquim]] (provável)`;
    - `## O que se sabe`, `## Como era a época`, `## Certeza` e `## Fontes`.
-3. Ligue a pessoa nova à ficha do filho (`Pai:`/`Mãe:`) ou dos pais
-   (`Filhos na árvore:`). Filhos, irmãos e cônjuges são completados nos dois
-   sentidos pelo gerador.
+3. Ligue a pessoa nova pela ficha do filho (`Pai:`/`Mãe:`): é esse elo que
+   conta na árvore. Filhos, irmãos e cônjuges o gerador completa nos dois
+   sentidos. Se só a ficha dos pais tiver o filho em `Filhos na árvore:`, ele
+   avisa.
 4. Rode `python ferramentas/gerar_dados.py`. Ele avisa se algum link aponta
    para ficha que não existe, se apareceu uma pasta de ramo sem nome em
-   `ramos.json` e se tirou algum dado proibido (abaixo).
+   `ramos.json` e se tirou algum dado proibido (abaixo). Ficha mal formada
+   (sem o `---` de fechar, fora do UTF-8, com o mesmo nome de outra, ou que
+   faz alguém antepassado de si mesmo) também gera aviso, e o resto segue.
 5. Renomeou uma ficha? Ponha `"id-antigo": "id-novo"` em
    `ferramentas/apelidos.json` para o link antigo continuar abrindo. O
    gerador avisa quando um `p/<id>.html` some sem apelido.
