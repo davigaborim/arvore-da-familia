@@ -122,7 +122,9 @@
   let arvoreViva = null;
   function arvore(partes) {
     const modo = ["tempo", "caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : "tempo";
-    const alvo = partes[1] && P[partes[1]] ? partes[1] : D.raiz;
+    // id antigo de ficha renomeada abre a pessoa certa também na árvore, não Davi
+    const pedido = partes[1] && !P[partes[1]] && D.apelidos[partes[1]] ? D.apelidos[partes[1]] : partes[1];
+    const alvo = pedido && P[pedido] ? pedido : D.raiz;
     titulo("Árvore");
     main.innerHTML = `<div class="arvore-pag">
       <div class="barra-arvore"><h1>Árvore</h1>
