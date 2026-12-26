@@ -594,6 +594,8 @@
       if (era && !moveu && e.type === "pointerup") {
         const r = el.getBoundingClientRect(), id = perto(e.clientX - r.left, e.clientY - r.top, 24);
         if (id && op.aoTocar) op.aoTocar(id);
+        // toque no vazio solta a pessoa escolhida (sem isso o caminho ficava aceso para sempre)
+        else if (!id && op.aoVazio && (fixo || aceso.pes.size)) op.aoVazio();
       }
       arrasto = null;
     };
@@ -655,6 +657,7 @@
     el.addEventListener("focus", () => { if (aceso.pes.size && !foco && op.perfil) focar(sel && aceso.pes.has(sel) ? sel : doCaminho()[0]); });
     el.addEventListener("blur", () => { dica.hidden = true; });
     el.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && op.aoVazio && (fixo || aceso.pes.size)) { e.preventDefault(); op.aoVazio(); return; }
       if (/^Arrow/.test(e.key) && !e.shiftKey && aceso.pes.size && andar(e.key)) { e.preventDefault(); return; }
       if ((e.key === "Enter" || e.key === " ") && foco && aceso.pes.has(foco) && op.aoTocar) { e.preventDefault(); op.aoTocar(foco); return; }
       const passo = e.shiftKey ? 180 : 60;

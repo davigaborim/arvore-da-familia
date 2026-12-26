@@ -145,7 +145,7 @@
         const porChance = st.cor === "chance";
         document.getElementById("chave").innerHTML = (document.documentElement.dataset.direcao === "c"
           ? `<span class="chave-cor" role="group" aria-label="Cor das bolinhas"><button data-cor="ramo" aria-pressed="${!porChance}">Cor por linha dos avós</button><button data-cor="chance" aria-pressed="${porChance}">Cor por chance</button></span>` : "") +
-          (porChance ? "" : A.Linha.chaveRamos()) + A.Linha.chave(porChance);
+          (porChance ? "" : A.Linha.chaveRamos()) + A.Linha.chave(porChance) + (E ? `<span class="chave-dica">Clique fora das bolinhas, ou aperte Esc, para apagar o caminho.</span>` : "");
         return;
       }
       document.getElementById("chave").innerHTML = st.modo === "leque"
@@ -189,6 +189,13 @@
         st.lt.mostrar(id, livre);
       }
     }
+    // toque fora de qualquer bolinha: apaga o caminho e volta ao começo
+    function solta() {
+      if (!st.lt) return;
+      st.sel = D.raiz; st.lt.acender(null);
+      if (largura() <= 860) painel.hidden = true; else mostraPainel(D.raiz);
+      url();
+    }
     function desenha() {
       const dir = main.querySelector(".barra-arvore .direita");
       // palco novo a cada desenho: os toques de um desenho não ficam presos no outro
@@ -198,7 +205,7 @@
       st.lt = null;
       if (st.modo === "tempo") {
         palco.className = "palco palco-tempo" + (st.cor === "chance" ? " por-chance" : "");
-        st.lt = A.Linha.criar(palco, { aoTocar: (id) => escolhe(id, false), margemBaixo: 70 });
+        st.lt = A.Linha.criar(palco, { aoTocar: (id) => escolhe(id, false), aoVazio: solta, margemBaixo: 70 });
         palco.insertAdjacentHTML("beforeend", `<div class="zoom-ctl"><button class="ico" data-lz="1.3" aria-label="Aproximar">${A.ICO.mais}</button><button class="ico" data-lz="0.77" aria-label="Afastar">${A.ICO.menos}</button></div>
           <div class="acoes-palco"><button class="btn" data-x="tudo">Ver a árvore inteira</button></div>`);
         st.lt.acender(st.sel !== D.raiz && A.Linha.naLinha(st.sel) ? st.sel : null);
@@ -281,6 +288,39 @@
       repetidos: ids.filter((id) => P[id].a.length > 1).sort((a, b) => P[a].g - P[b].g || P[b].a.length - P[a].a.length) };
     return _cur;
   };
+  /* casais em que marido e mulher descendem dos mesmos antepassados */
+  const GRAU = { 1: ["filho", "filha"], 2: ["neto", "neta"], 3: ["bisneto", "bisneta"], 4: ["trineto", "trineta"], 5: ["tetraneto", "tetraneta"], 6: ["pentaneto", "pentaneta"], 7: ["hexaneto", "hexaneta"] };
+  const subir = (id) => { // distância até cada antepassado; h: só se chega lá passando por elo de hipótese
+    const anda = (semHip) => { const m = new Map([[id, 0]]), fila = [id];
+      while (fila.length) { const x = fila.shift(), px = P[x];
+        [[px.pai, px.paiC], [px.mae, px.maeC]].forEach(([q, c]) => { if (q && P[q] && !m.has(q) && !(semHip && c === "hipotese")) { m.set(q, m.get(x) + 1); fila.push(q); } }); }
+      return m; };
+    const todos = anda(false), firmes = anda(true), m = new Map();
+    todos.forEach((d, q) => m.set(q, { d, h: !firmes.has(q) }));
+    return m;
+  };
+  const casaisParentes = () => {
+    const vistos = new Set(), out = [];
+    antepassados().concat(D.raiz).forEach((f) => {
+      const p = P[f]; if (!p.pai || !p.mae || !P[p.pai] || !P[p.mae]) return;
+      const k = p.pai + "|" + p.mae; if (vistos.has(k)) return; vistos.add(k);
+      const a = subir(p.pai), b = subir(p.mae);
+      const comuns = [...a.keys()].filter((x) => x !== p.pai && x !== p.mae && b.has(x));
+      if (!comuns.length) return;
+      const min = Math.min(...comuns.map((x) => a.get(x).d + b.get(x).d));
+      const perto = comuns.filter((x) => a.get(x).d + b.get(x).d === min).slice(0, 2);
+      out.push({ h: p.pai, w: p.mae, filho: f, perto, dh: a.get(perto[0]).d, dw: b.get(perto[0]).d, hip: perto.some((x) => a.get(x).h || b.get(x).h) });
+    });
+    return out.sort((x, y) => (P[x.filho].g || 0) - (P[y.filho].g || 0));
+  };
+  const fraseCasal = (c) => {
+    const raizN = esc(A.nomeCurto(D.raiz)), dupla = listaE(c.perto.map(nomeLink));
+    const quem = c.filho === D.raiz ? ` (os pais de ${raizN})` : "";
+    const rel = GRAU[c.dh] && GRAU[c.dw]
+      ? (c.dh === c.dw ? `os dois eram ${GRAU[c.dh][0]}s de ${dupla}` : `ele era ${GRAU[c.dh][0]} e ela ${GRAU[c.dw][1]} de ${dupla}`)
+      : `os dois descendem de ${dupla}, ele ${c.dh} gerações abaixo e ela ${c.dw}`;
+    return `<li><b>${nomeLink(c.h)} e ${nomeLink(c.w)}</b>${quem}: ${rel}.${c.hip && !c.todosHip ? ` <span class="mudo">O caminho passa por elos que ainda são hipótese.</span>` : ""}</li>`;
+  };
   const verArvore = (id, txt) => `<a class="btn" href="#/arvore/leque/${encodeURIComponent(id)}">${esc(txt || "Ver no leque")}</a>`;
   const nomeLink = (id) => `<a href="#/pessoa/${encodeURIComponent(id)}">${esc(A.semAposto(P[id].n))}</a>`;
   const listaE = (arr) => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " e " + arr[arr.length - 1];
@@ -306,6 +346,8 @@
     const lembrados = c.ids.filter((id) => P[id].lem).sort((a, b) => P[a].g - P[b].g);
     const anoRaiz = ano(P[D.raiz].nasc) || 2007;
     const antigoR = (id) => /^antigos/.test(P[id].r || "");
+    const casais = casaisParentes();
+    casais.forEach((c) => { c.todosHip = casais.every((x) => x.hip); });
     const repAntigos = rep.filter(antigoR).length;
     const secTop = sec.slice().sort((a, b) => b[1] - a[1])[0][0];
     const secAnt = c.comAno.filter((id) => Math.floor(ano(P[id].nasc) / 100) + 1 === +secTop && antigoR(id)).length;
@@ -323,7 +365,7 @@
         <section class="cur">
           <h2>Quem aparece mais de uma vez</h2>
           <p class="cur-num dado">${rep.length}</p>
-          <p>É o número de pessoas que ocupam mais de um lugar na árvore, porque dois antepassados de ${esc(raizN)} eram parentes entre si.${repAntigos * 2 > rep.length ? ` ${repAntigos} delas são das famílias antigas de São Paulo e de Minas.` : ""} ${nomeLink(maisVezes)} aparece ${P[maisVezes].a.length} vezes.</p>
+          <p>É o número de pessoas que ocupam mais de um lugar na árvore, porque dois antepassados de ${esc(raizN)} eram parentes entre si.${repAntigos === rep.length ? " Todas são das famílias antigas de São Paulo e de Minas." : repAntigos * 2 > rep.length ? ` ${repAntigos} delas são das famílias antigas de São Paulo e de Minas.` : ""} ${nomeLink(maisVezes)} aparece ${P[maisVezes].a.length} vezes.</p>
           <p class="mudo">Outros: ${listaE(rep.filter((id, i, arr) => id !== maisVezes && arr.findIndex((x) => A.semAposto(P[x].n) === A.semAposto(P[id].n)) === i).slice(0, 4).map(nomeLink))}.</p>
         </section>
         <section class="cur">
@@ -336,6 +378,12 @@
           <p class="cur-num dado">${longa[1]} anos</p>
           <p>${nomeLink(longa[0])} viveu de ${ano(P[longa[0]].nasc)} a ${ano(P[longa[0]].morte)}.${perto && perto[0] !== longa[0] ? ` Mais perto de ${esc(raizN)}, ${nomeLink(perto[0])} viveu ${perto[1]} anos, de ${ano(P[perto[0]].nasc)} a ${ano(P[perto[0]].morte)}.` : ""}</p>
         </section>
+        ${casais.length ? `<section class="cur cur-larga">
+          <h2>Quem casou com parente</h2>
+          <p>Em ${casais.length} casais da árvore, marido e mulher descendiam dos mesmos antepassados. É por isso que há gente que aparece mais de uma vez.</p>
+          <ul class="cur-casais">${casais.map(fraseCasal).join("")}</ul>
+          ${casais.every((c) => c.hip) ? `<p class="mudo">Em todos, o caminho até o antepassado comum passa por algum elo que ainda é hipótese.</p>` : ""}
+        </section>` : ""}
         <section class="cur cur-larga">
           <h2>Quanto da árvore já se conhece</h2>
           <p>Cada geração para trás dobra o número de lugares. ${completa ? `As ${completa} primeiras estão completas.` : ""} Na ${ORD[gIncompleta] || gIncompleta + ".ª"}, a árvore conhece ${conhecidos} das ${2 ** gIncompleta} pessoas.</p>

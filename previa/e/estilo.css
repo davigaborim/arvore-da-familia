@@ -21,8 +21,8 @@
   --capa-2: #1d1a12;
   --lacre: #1f4fb2; /* seleção e foco em azul: a tinta já é a cor do traço do leque */
   --foco: #1f4fb2;
-  --centro: #ffcf33;
-  --centro-tinta: #1d1a12;
+  --centro: #1d1a12; /* Davi no centro do leque: círculo preto sobre o amarelo, como na árvore do claude.ai */
+  --centro-tinta: #ffffff;
   --link: #1f4fb2;
   --confirmado: #0f6b4a;
   --provavel: #7a5a00;
@@ -55,7 +55,7 @@
   --lacre: #9dbcff;
   --foco: #9dbcff;
   --centro: #ffcf33;
-  --centro-tinta: #1d1a12;
+  --centro-tinta: #17150f;
   --link: #9dbcff;
   --confirmado: #5fd19a;
   --provavel: #ffcf33;
@@ -197,14 +197,25 @@ em, i, .historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica { font-s
 .barra-arvore h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .barra-arvore .btn { border-color: var(--capa-tinta); color: var(--capa-tinta); }
 .barra-arvore .btn:hover { background: color-mix(in srgb, var(--capa-tinta) 10%, transparent); }
-.seg { border: var(--borda) solid var(--capa-tinta); border-radius: var(--raio-p); padding: 0; gap: 0; overflow: hidden; background: transparent; }
-.seg button { min-height: 44px; border-radius: 0; padding: 4px 18px; font: 700 1rem/1 var(--f-titulo); color: var(--capa-tinta); }
-.seg button + button { border-left: var(--borda) solid var(--capa-tinta); }
+.seg { border: var(--borda) solid var(--capa-tinta); border-radius: var(--raio-p); padding: 2px; gap: 2px; overflow: hidden; background: transparent; }
+.seg button { min-height: 40px; border-radius: 7px; padding: 4px 18px; font: 700 1rem/1 var(--f-titulo); color: var(--capa-tinta); }
+.seg button:hover:not([aria-pressed="true"]) { background: color-mix(in srgb, var(--capa-tinta) 10%, transparent); }
 .seg button[aria-pressed="true"] { background: var(--capa-tinta); color: var(--capa); }
-.seg button:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
+.seg button:focus-visible { outline: 3px solid var(--foco); outline-offset: -4px; }
 .seg button[aria-pressed="true"]:focus-visible { outline-color: var(--capa); }
 .palco { background: var(--papel); }
-.painel { background: var(--folha); border-left: 1.5px solid var(--linha); box-shadow: none; }
+/* a pessoa num cartão branco, solto sobre o palco */
+.palco-casa { background: var(--papel); }
+.painel { background: var(--folha); border: 1.5px solid var(--linha); border-radius: var(--raio); box-shadow: none; margin: 14px 14px 14px 0; }
+.painel h2 { margin-top: 4px; }
+.painel .acoes { gap: 4px 18px; align-items: center; margin: 16px 0 14px; }
+.painel .acoes .btn.cheio { margin-right: 6px; }
+/* as outras ações viram links: a pilha de botões com contorno pesava demais */
+.painel .acoes .btn:not(.cheio) { border: 0; background: none; padding: 0; min-height: 44px; font: 600 .98rem/1.2 var(--f-texto); color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+.painel .acoes .btn:not(.cheio):hover { color: var(--tinta); background: none; }
+.painel .acoes .btn:not(.cheio) svg { width: 16px; height: 16px; }
+.painel .familia-bloco { border: 0; padding: 0; background: none; }
+@media (max-width: 860px) { .painel { margin: 0; border-radius: 22px 22px 0 0; border-width: 1.5px 0 0; } }
 .painel h2 { font-size: 1.7rem; }
 .painel .par { font: 600 1rem/1.35 var(--f-titulo); color: var(--tinta-2); }
 .painel .vida { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -222,7 +233,11 @@ em, i, .historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica { font-s
 /* Davi fica no amarelo, como no centro do leque, nos dois temas */
 .caixa.raiz { background: #ffcf33; color: #1d1a12; border-color: #ffcf33; }
 :root .caixa.raiz small { color: #4a4232 !important; }
-.leque path { stroke: var(--papel); stroke-width: 2; }
+.leque path { stroke: var(--capa); stroke-width: 2; }
+.palco-casa:has(.leque-palco), .palco:has(.leque-palco), .arvore-pag:has(.leque-palco) .chave { background: var(--capa); }
+.arvore-pag:has(.leque-palco) .chave { border-top: 0; color: var(--capa-tinta); }
+.arvore-pag:has(.leque-palco) .painel { border-color: var(--folha); }
+.palco:has(.leque-palco) .zoom-ctl .ico { background: var(--folha); }
 .leque path.sel { stroke: var(--tinta); stroke-width: 5; }
 .leque path:focus-visible { stroke: var(--foco); stroke-width: 5; }
 /* no leque o toque não arrasta: dá para ampliar com dois dedos */
@@ -236,7 +251,9 @@ em, i, .historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica { font-s
 .lt .ano-linha.seculo { stroke: color-mix(in srgb, var(--tinta) 36%, transparent); stroke-width: 1.5; }
 .lt .ano { font: 700 14px/1 var(--f-titulo); fill: var(--tinta); font-variant-numeric: tabular-nums; }
 .lt .fio { stroke: var(--tinta); stroke-width: 1.1; opacity: .4; }
-.lt .fio.on { stroke: var(--tinta); stroke-width: 3.5; opacity: 1; }
+.lt .fio.on { stroke: var(--tinta); stroke-width: 2.6; opacity: 1; }
+.lt-svg.tem-aceso .bola:not(.on):not(.c-raiz) { opacity: .38; }
+.lt-svg.tem-aceso .fio:not(.on) { opacity: .3; }
 .bola { fill: var(--folha); stroke: var(--cor); stroke-width: 2.2; }
 .bola.c-confirmado { fill: var(--cor); stroke: var(--cor); }
 .bola.c-provavel { fill: color-mix(in srgb, var(--cor) 45%, var(--folha)); stroke: var(--cor); }
@@ -280,6 +297,8 @@ em, i, .historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica { font-s
 .cur-lista li a { font-weight: 600; display: flex; align-items: center; min-height: 44px; }
 .cur-lista .mudo { font-size: .95rem; }
 .cur ol li + li { margin-top: 8px; }
+.cur-casais { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.cur-casais .mudo { font-size: .94rem; }
 .cur-mais { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--linha); }
 .cur-mais a { font: 600 1rem/1.4 var(--f-titulo); display: inline-flex; align-items: center; min-height: 44px; }
 
