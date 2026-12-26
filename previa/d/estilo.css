@@ -1,0 +1,258 @@
+/* Prévia D, "Álbum".
+   Referência: o visual do deck de Copenhague (apresentacoes/copenhagen-26),
+   que o Davi aprovou em 06/12/2026 e que vem da identidade da Burger King de
+   2021 (Jones Knowles Ritchie): creme, marrom, vermelho, laranja e amarelo
+   chapados, letra gorda arredondada nos títulos, moldura grossa e um pouco
+   torta nas fotos, ondas no rodapé.
+   Regra da direção: a cor diz a linha dos avós (vermelho, laranja, amarelo,
+   azul) e a densidade da tinta diz a certeza (cheia, meia, pontilhada).
+   Nada de pergaminho, versalete, itálico nem enfeite de mapa antigo.
+   Carrega depois de ../../css/site.css e só troca o necessário. */
+
+:root {
+  --papel: #f5ebdc;
+  --folha: #fbf6ee;
+  --folha-2: #ecdcc5;
+  --tinta: #502314;
+  --tinta-2: #7a4632;
+  --linha: #50231429;
+  --capa: #502314;
+  --capa-tinta: #f5ebdc;
+  --capa-2: #ffaa00;
+  --lacre: #d62300;
+  /* certeza: a mesma tinta, mais ou menos cheia */
+  --confirmado: #502314;
+  --provavel: #7a4632;
+  --hipotese: #80584a;
+  --familia: #8a4b00;
+  /* quatro linhas dos avós */
+  --l-pai-pai: #d62300;
+  --l-pai-mae: #ff8732;
+  --l-mae-pai: #ffaa00;
+  --l-mae-mae: #2f6fa3;
+  --sobre-claro: #3a170b;
+  --sobre-escuro: #fff8ee;
+  --raio: 20px;
+  --raio-p: 12px;
+  --sombra: none;
+  --f-titulo: "Bagel Fat One", "Rubik", system-ui, sans-serif;
+  --f-texto: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --f-dado: "Rubik", "Segoe UI", system-ui, sans-serif;
+  --larg: 1200px;
+  --topo: 68px;
+  --borda: 2.5px;
+  --ondas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 2 120 22T240 22V64H0Z' fill='%23ff8732'/%3E%3Cpath d='M-60 38Q0 18 60 38T180 38T300 38V64H-60Z' fill='%23d62300'/%3E%3Cpath d='M0 54Q60 36 120 54T240 54V64H0Z' fill='%23502314'/%3E%3C/svg%3E");
+}
+:root[data-tema="escuro"] {
+  --papel: #1e0e08;
+  --folha: #2b1710;
+  --folha-2: #3b2217;
+  --tinta: #f5ebdc;
+  --tinta-2: #d2bfa8;
+  --linha: #f5ebdc2e;
+  --capa: #120703;
+  --capa-tinta: #f5ebdc;
+  --capa-2: #ffaa00;
+  --lacre: #ff8732;
+  --confirmado: #f5ebdc;
+  --provavel: #d2bfa8;
+  --hipotese: #b99f8a;
+  --familia: #ffc24d;
+  --l-pai-pai: #f0502e;
+  --l-pai-mae: #ff8732;
+  --l-mae-pai: #ffaa00;
+  --l-mae-mae: #5b9bd5;
+  --ondas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 2 120 22T240 22V64H0Z' fill='%23ff8732'/%3E%3Cpath d='M-60 38Q0 18 60 38T180 38T300 38V64H-60Z' fill='%23d62300'/%3E%3Cpath d='M0 54Q60 36 120 54T240 54V64H0Z' fill='%23120703'/%3E%3C/svg%3E");
+}
+
+body { font: 400 18px/1.6 var(--f-texto); background: var(--papel); }
+h1, h2 { font-family: var(--f-titulo); font-weight: 400; letter-spacing: 0; line-height: 1.04; }
+h3, h4 { font-family: var(--f-texto); font-weight: 600; letter-spacing: 0; line-height: 1.2; }
+h1 { font-size: clamp(2.3rem, 5.6vw, 4.2rem); }
+h2 { font-size: clamp(1.7rem, 3.4vw, 2.5rem); }
+.dado { font-family: var(--f-dado); font-size: 1em; font-weight: 500; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.mudo { color: var(--tinta-2); }
+a:hover { color: var(--lacre); }
+:focus-visible { outline: 3px solid var(--lacre); outline-offset: 3px; }
+
+/* ---------- botões: borda grossa, cantos redondos ---------- */
+.btn { border-radius: 999px; border: var(--borda) solid var(--tinta); font: 600 1rem/1.2 var(--f-texto); padding: 8px 20px; transition: background-color .15s, color .15s, border-color .15s, transform .12s; }
+.btn:hover { background: var(--folha-2); color: var(--tinta); }
+.btn:active { transform: scale(.98); }
+.btn.cheio { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.btn.cheio:hover { filter: none; background: var(--lacre); border-color: var(--lacre); color: #fff8ee; }
+:root[data-tema="escuro"] .btn.cheio { background: var(--capa-2); border-color: var(--capa-2); color: #2a1206; }
+:root[data-tema="escuro"] .btn.cheio:hover { background: #ffc24d; border-color: #ffc24d; color: #2a1206; }
+.ico:hover { background: var(--folha-2); }
+
+/* ---------- topo ---------- */
+.topo { background: var(--papel); backdrop-filter: none; border-bottom: var(--borda) solid var(--tinta); }
+.marca { gap: 10px; }
+.marca svg { width: 34px; height: 34px; color: var(--lacre); }
+:root[data-tema="escuro"] .marca svg { color: var(--l-pai-mae); }
+.marca b { font: 400 1.4rem/1 var(--f-titulo); }
+.menu a { font: 500 .98rem/1 var(--f-texto); padding: 8px 12px; }
+.menu a:hover { background: var(--folha-2); color: var(--tinta); }
+.menu a[aria-current="page"] { background: var(--tinta); color: var(--papel); }
+.busca input { border-radius: 999px; border: var(--borda) solid var(--tinta); background: var(--folha); font: 400 1rem var(--f-texto); }
+.busca input::placeholder { color: var(--tinta-2); opacity: 1; }
+.resultados { border-radius: 18px; border: var(--borda) solid var(--tinta); background: var(--folha); box-shadow: none; }
+.gaveta { background: var(--papel); }
+.gaveta nav a { font: 400 1.7rem/1.15 var(--f-titulo); border-bottom: 1.5px solid var(--linha); }
+.gaveta nav a[aria-current="page"] { color: var(--lacre); }
+.gaveta .cab .marca span { font-family: var(--f-titulo) !important; font-weight: 400 !important; }
+
+/* ---------- retrato: moldura grossa, um pouco torta ---------- */
+.retrato { border-radius: 28%; background: var(--folha-2); box-shadow: inset 0 0 0 2px var(--tinta); }
+.retrato .ini { font: 400 calc(var(--t) * .4)/1 var(--f-titulo); color: var(--tinta); letter-spacing: 0; }
+.retrato[data-l="pai-pai"] { background: var(--l-pai-pai); }
+.retrato[data-l="pai-mae"] { background: var(--l-pai-mae); }
+.retrato[data-l="mae-pai"] { background: var(--l-mae-pai); }
+.retrato[data-l="mae-mae"] { background: var(--l-mae-mae); }
+.retrato[data-l="pai-pai"] .ini, .retrato[data-l="mae-mae"] .ini { color: var(--sobre-escuro); }
+.retrato[data-l="pai-mae"] .ini, .retrato[data-l="mae-pai"] .ini { color: var(--sobre-claro); }
+.retrato.grande { --t: 150px; height: calc(var(--t) * 1.18); border-radius: 26px; box-shadow: inset 0 0 0 5px var(--tinta); rotate: -2.5deg; }
+.retrato.grande .ini { font-size: 3.6rem; }
+.retrato.p, .retrato.pp { box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.retrato.pp .ini { font-size: .7rem; }
+
+/* ---------- certeza: tinta cheia, meia ou pontilhada ---------- */
+.cert { color: var(--tinta-2); font-size: .92rem; }
+.cert[data-c="confirmado"] { color: var(--tinta); }
+.cert[data-c="provavel"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); box-shadow: inset 0 0 0 1.5px currentColor; }
+.carimbo { font: 600 .9rem/1.2 var(--f-texto); text-transform: none; letter-spacing: 0; padding: 6px 14px; border-radius: 999px; border: var(--borda) solid currentColor; outline: 0; rotate: -3deg; color: var(--tinta); background: var(--folha); }
+.carimbo[data-c="confirmado"] { color: var(--papel); background: var(--tinta); border-color: var(--tinta); }
+.carimbo[data-c="provavel"] { color: var(--tinta); border-style: dashed; }
+.carimbo[data-c="hipotese"] { color: var(--hipotese); border-style: dotted; }
+.carimbo[data-c="familia"] { color: var(--familia); }
+.prova .barra { height: 16px; gap: 3px; }
+.prova .legenda b { font-family: var(--f-texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.b-confirmado { background: var(--tinta); }
+.b-provavel { background: color-mix(in srgb, var(--tinta) 45%, var(--papel)); }
+.b-hipotese { background: repeating-linear-gradient(135deg, var(--hipotese) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 2px var(--hipotese); }
+
+/* ---------- capa ---------- */
+.abertura { padding-top: clamp(32px, 6vw, 80px); }
+@media (min-width: 861px) { .abertura .miolo { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.abertura h1 { font-size: clamp(2.6rem, 6.2vw, 4.9rem); line-height: .98; }
+.abertura .resumo { font: 500 1.2rem/1.5 var(--f-texto); color: var(--tinta-2); max-width: 32ch; }
+.abertura .busca input { min-height: 54px; font-size: 1.05rem; }
+.leque-casa { background: var(--folha); border: 4px solid var(--tinta); border-radius: 30px; padding: 18px 16px 10px; }
+@media (min-width: 861px) { .leque-casa { rotate: 1.5deg; } }
+.leque-casa .dica { font-size: .95rem; color: var(--tinta-2); }
+.faixa { background: var(--capa); color: var(--capa-tinta); }
+.faixa h2 { color: var(--capa-tinta); }
+.chegadas li { border-top: 3px dotted color-mix(in srgb, var(--capa-tinta) 55%, transparent); }
+.chegadas li::before { width: 16px; height: 16px; top: -9.5px; background: var(--capa-2); }
+.chegadas .ano { font: 400 2rem/1 var(--f-titulo); color: var(--capa-2); }
+.chegadas a { font-weight: 600; }
+.cab-secao h2 { margin: 0; }
+.ramos-grupo > h3 { font-size: 1.2rem; }
+.cartao { border-radius: var(--raio); border: var(--borda) solid var(--tinta); border-top-width: 12px !important; padding: 18px 22px 16px; background: var(--folha); transition: background-color .15s; }
+.cartao:hover { translate: none; background: #fffaf3; border-color: var(--tinta); color: var(--tinta); }
+:root[data-tema="escuro"] .cartao:hover { background: var(--folha-2); }
+.cartao h4 { font: 600 1.25rem/1.2 var(--f-texto); }
+.cartao .dado { font-size: .92rem; }
+.secao + .secao > .miolo { border-top: var(--borda) solid var(--tinta); }
+.falta-curta li::marker { font-family: var(--f-texto); font-weight: 600; }
+.lado-marca { box-shadow: inset 0 0 0 2px var(--tinta); }
+
+/* sem itálico em lugar nenhum: a ênfase é peso e cor */
+.historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica, .chave em, .chave i { font-style: normal; }
+.em-volta .rot-fila { font: 600 1.05rem/1 var(--f-texto); }
+
+/* ---------- textos ---------- */
+.pagina > .miolo > h1 { font-size: clamp(2.3rem, 5vw, 3.8rem); }
+.texto h2 { margin-top: 1.4em; }
+.texto a[href^="#/pessoa/"] { text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--lacre) 55%, transparent); }
+.abas a { border-radius: 999px; border-width: var(--borda); font: 500 1rem/1 var(--f-texto); }
+.abas a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.chips button { border-radius: 999px; border-width: var(--borda); font: 500 .98rem/1 var(--f-texto); }
+.filtros select { font: 400 1rem var(--f-texto); border: var(--borda) solid var(--tinta); border-radius: 12px; background: var(--folha); }
+.grupo-letra { font: 400 2rem/1 var(--f-titulo); color: var(--lacre); }
+.paises h2 { border-bottom: var(--borda) solid var(--tinta); }
+#mapa { border: 4px solid var(--tinta); border-radius: 24px; }
+#mapa .leaflet-bar { border: var(--borda) solid var(--tinta); border-radius: 12px; overflow: hidden; }
+#mapa .leaflet-bar a { background: var(--folha); color: var(--tinta); }
+
+/* ---------- página da pessoa ---------- */
+.ficha-cab h1 { font-size: clamp(2.2rem, 4.8vw, 3.6rem); line-height: 1; }
+.ficha-cab .par { font: 500 1.2rem/1.4 var(--f-texto); color: var(--tinta-2); }
+.ficha-cab .vida { font: 500 1.1rem/1.4 var(--f-texto); font-variant-numeric: tabular-nums; }
+.historia-tt { font: 400 clamp(1.4rem, 2.6vw, 1.9rem)/1.2 var(--f-titulo); }
+.epoca { border-left: 0; border-radius: var(--raio); border: var(--borda) solid var(--tinta); background: var(--folha); }
+.familia-bloco { border-radius: var(--raio); border: var(--borda) solid var(--tinta); background: var(--folha); }
+.familia-bloco h3 { font: 600 1.1rem/1.2 var(--f-texto); color: var(--tinta); }
+.pessoa-linha .nm { font-weight: 600; }
+.foto img { border-radius: 20px; border: 5px solid var(--tinta); }
+.galeria .foto:nth-child(odd) img { rotate: -1.5deg; }
+.galeria .foto:nth-child(even) img { rotate: 1.5deg; }
+@media (max-width: 640px) {
+  .ficha-cab { grid-template-columns: 96px minmax(0, 1fr); align-items: start; justify-items: stretch; gap: 14px 20px; }
+  .ficha-cab .retrato.grande { --t: 86px; border-radius: 18px; box-shadow: inset 0 0 0 4px var(--tinta); }
+  .ficha-cab .retrato.grande .ini { font-size: 2.1rem; }
+  .ficha-cab > div { display: contents; }
+  .ficha-cab h1 { grid-column: 2; grid-row: 1; align-self: center; font-size: 2rem; margin: 0; }
+  .ficha-cab > div > :not(h1) { grid-column: 1 / -1; }
+}
+
+/* o caminho: o número da chance vira um selo amarelo, como o "€378" do deck */
+.caminho { grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 20px 32px; }
+.caminho-txt { padding: 22px 22px 18px; border-radius: 24px; border: var(--borda) solid var(--tinta); background: var(--folha); }
+.caminho-txt h2 { font-size: 1.7rem; }
+.chance { font-weight: 500; }
+.chance b { display: grid; place-items: center; width: 6.2rem; height: 6.2rem; margin: 12px 0 4px; border-radius: 50%;
+  background: var(--capa-2); color: #2a1206; font: 400 2.1rem/1 var(--f-titulo); rotate: -8deg; font-variant-numeric: tabular-nums; }
+.chance-explica { font-size: .98rem; }
+.chance-linhas button { border-radius: 14px; border: var(--borda) solid var(--tinta); font: 500 .98rem/1.3 var(--f-texto); background: var(--papel); }
+.chance-linhas b { font-family: var(--f-texto); font-weight: 600; font-variant-numeric: tabular-nums; }
+.num-linha { font: 400 1rem/1 var(--f-titulo); }
+.caminho-mapa { border-radius: 24px; border: 4px solid var(--tinta); background: var(--folha); height: 600px; }
+.acoes-palco .btn { background: var(--folha); }
+.zoom-ctl .ico { background: var(--folha); border: var(--borda) solid var(--tinta); }
+.trilha { border-radius: 18px; font: 500 .96rem/1.3 var(--f-texto); }
+.trilha .rot { font: 600 .95rem var(--f-texto); }
+@media (max-width: 960px) {
+  .caminho { grid-template-columns: 1fr; }
+  .caminho-mapa { height: min(640px, 80vh); }
+}
+
+/* ---------- árvore ---------- */
+.barra-arvore { background: var(--papel); border-bottom: var(--borda) solid var(--tinta); }
+.barra-arvore h1 { font-size: 1.7rem; }
+.seg { border: var(--borda) solid var(--tinta); }
+.seg button { font: 500 .98rem/1 var(--f-texto); }
+.palco { background: var(--papel); }
+.caixa { border-radius: 16px; background: var(--folha); border: var(--borda) solid var(--tinta); }
+.caixa.raiz { background: var(--tinta); color: var(--papel); }
+.painel { background: var(--folha); border-left: var(--borda) solid var(--tinta); }
+.painel h2 { font-size: 1.8rem; }
+.chave { background: var(--papel); font: 400 .95rem var(--f-texto); border-top: var(--borda) solid var(--tinta); }
+.leque path { stroke: var(--folha); stroke-width: 2; }
+.leque text { font-family: var(--f-texto); font-weight: 600; }
+.leque .centro-nome { font-family: var(--f-titulo); font-weight: 400; }
+
+/* ---------- linha do tempo ---------- */
+.lt .ano-linha { stroke: color-mix(in srgb, var(--tinta) 14%, transparent); stroke-dasharray: 2 6; stroke-linecap: round; stroke-width: 1.5; }
+.lt .ano-linha.seculo { stroke: color-mix(in srgb, var(--tinta) 40%, transparent); stroke-dasharray: none; stroke-width: 1.5; }
+.lt .ano { font: 600 14px/1 var(--f-texto); fill: var(--tinta); font-variant-numeric: tabular-nums; }
+.lt .fio { stroke: var(--tinta); stroke-width: 1.2; opacity: .45; }
+.lt .fio.on { stroke: var(--lacre); stroke-width: 3.5; opacity: 1; }
+.bola { fill: var(--folha); stroke: var(--cor); stroke-width: 2.2; }
+.bola.c-confirmado { fill: var(--cor); stroke: var(--tinta); stroke-width: 1.4; }
+.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 50%, var(--folha)); stroke: var(--cor); }
+.bola.c-raiz { fill: var(--lacre); stroke: var(--tinta); stroke-width: 2.5; }
+.lt .nome { font: 500 13.5px/1 var(--f-texto); stroke: var(--papel); }
+.lt .nome.on { font: 600 15px/1 var(--f-texto); }
+.lt .nome.n-raiz { font: 400 16px/1 var(--f-titulo); }
+.lt-dica { border-radius: 14px; font: 400 .98rem/1.4 var(--f-texto); border: var(--borda) solid var(--tinta); background: var(--folha); box-shadow: none; }
+.lt-dica b { font: 600 1.05rem/1.2 var(--f-texto); }
+.chave .chave-bola .bola.c-confirmado { stroke: var(--tinta); }
+@media (max-width: 420px) { .seg { gap: 0; } .seg button { font-size: .9rem; padding: 4px 6px; } }
+
+/* ---------- rodapé com as ondas ---------- */
+.rodape { position: relative; margin-top: 64px; background: var(--capa); color: var(--capa-tinta); }
+.rodape::before { content: ""; position: absolute; left: 0; right: 0; top: -63px; height: 64px; background: var(--ondas) 0 0 / 240px 64px repeat-x; pointer-events: none; }
+.rodape b { font: 400 1.6rem/1.1 var(--f-titulo); }
+.rodape nav a { font: 500 1rem var(--f-texto); }
+.rodape a:hover { color: var(--capa-2); }

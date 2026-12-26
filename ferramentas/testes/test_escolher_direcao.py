@@ -159,7 +159,7 @@ class EscolherDirecao(unittest.TestCase):
 
     def test_letra_errada(self):
         with self.assertRaisesRegex(ed.Falha, "desconhecida"):
-            self.aplicar("d")
+            self.aplicar("x")
 
 
 if __name__ == "__main__":

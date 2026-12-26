@@ -58,14 +58,15 @@ se houver Edge ou Chrome, fotografa a capa de verdade (uns dez segundos).
 <!-- previa:inicio · daqui até previa:fim sai quando ferramentas/escolher_direcao.py aplica a direção -->
 ## Escolher o visual e publicar
 
-A página `previa/index.html` mostra as três direções lado a lado: A
+A página `previa/index.html` mostra as quatro direções lado a lado: D
+(Álbum, de 26/12, feita depois que o Davi achou o Atlas com cara de IA), A
 (Catálogo), B (Atlas) e C (Explorador), cada uma com a referência, a linha do
 tempo, o perfil de Fernão Dias Paes, o Velho, e o link para a prévia inteira.
 Para abrir, rode `python -m http.server 8812` na raiz e entre em
 `http://localhost:8812/previa/`, ou dê dois cliques no arquivo.
 
 Em 25/12/2026 a B (Atlas) foi aplicada com `--manter-previa`: o site da
-raiz está no Atlas, e as três prévias seguem no ar em
+raiz está no Atlas, e as prévias seguem no ar em
 `https://davigaborim.github.io/arvore-da-familia/previa/` até a escolha
 final. Para trocar (no exemplo, para a A), no `main`:
 

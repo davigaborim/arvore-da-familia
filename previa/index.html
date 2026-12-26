@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Árvore da família · três visuais</title>
+<title>Árvore da família · quatro visuais</title>
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <style>
   :root {
@@ -46,9 +46,9 @@
     background: transparent; color: var(--texto); cursor: pointer; }
   .tela button[aria-pressed="true"] { background: var(--botao); color: var(--botao-texto); }
   .tela button:focus-visible, .abrir:focus-visible, figure a:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
-  .colunas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin-top: 32px; }
+  .colunas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; margin-top: 32px; }
   .direcao { display: flex; flex-direction: column; min-width: 0; }
-  /* as imagens das três ficam na mesma altura, mesmo com textos de tamanhos diferentes */
+  /* as imagens das quatro ficam na mesma altura, mesmo com textos de tamanhos diferentes */
   @supports (grid-template-rows: subgrid) {
     @media (min-width: 1081px) {
       .direcao { display: grid; grid-row: span 5; grid-template-rows: subgrid; align-content: start; }
@@ -97,8 +97,8 @@
 <main class="miolo">
   <header>
     <div>
-      <h1>Três visuais para a árvore da família</h1>
-      <p>As três prévias têm os mesmos dados e as mesmas páginas e diferem apenas no visual.</p>
+      <h1>Quatro visuais para a árvore da família</h1>
+      <p>As quatro prévias têm os mesmos dados e as mesmas páginas e diferem apenas no visual. A D é a mais nova, de 26/12, feita depois que o Atlas foi para o ar.</p>
     </div>
     <div class="tela" role="group" aria-label="Tamanho da tela nas imagens">
       <button type="button" data-tela="computador" aria-pressed="true">Computador</button>
@@ -107,6 +107,42 @@
   </header>
 
   <div class="colunas">
+    <section class="direcao" aria-labelledby="t-d">
+      <h2 id="t-d">D · Álbum</h2>
+      <p class="ref">Referência: o deck de Copenhague, aprovado em 06/12, que vem da identidade da Burger King de 2021.</p>
+      <dl>
+        <dt>Linha do tempo</dt><dd>anos na vertical, o mais antigo em cima</dd>
+        <dt>Letras</dt><dd>Bagel Fat One nos títulos e Rubik no resto</dd>
+        <dt>Cores</dt><dd>creme e marrom; a cor diz a linha dos avós, a tinta mais ou menos cheia diz a certeza</dd>
+      </dl>
+      <div class="telas">
+        <figure>
+          <a href="d/index.html#/arvore/tempo/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/d-linha-computador.webp" width="960" height="600" alt="Prévia D no computador: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+            <img class="so-celular" src="miniaturas/d-linha-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia D no celular: linha do tempo com o caminho de Fernão Dias Paes, o Velho, até Davi">
+          </a>
+          <figcaption>Linha do tempo</figcaption>
+        </figure>
+        <figure>
+          <a href="d/index.html#/pessoa/Fernao-Dias-Paes-o-Velho">
+            <img class="so-computador" src="miniaturas/d-perfil-computador.webp" width="960" height="600" loading="lazy" alt="Prévia D no computador: perfil de Fernão Dias Paes, o Velho">
+            <img class="so-celular" src="miniaturas/d-perfil-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia D no celular: perfil de Fernão Dias Paes, o Velho">
+          </a>
+          <figcaption>Perfil de Fernão Dias Paes, o Velho</figcaption>
+        </figure>
+        <figure class="og">
+          <a href="d/og.jpg">
+            <img src="d/og.jpg" width="1200" height="630" loading="lazy" alt="Prévia D: imagem do link no WhatsApp, com o título, os números da árvore e o leque">
+          </a>
+          <figcaption>Imagem do link no WhatsApp</figcaption>
+        </figure>
+      </div>
+      <div class="pe">
+        <a class="abrir" href="d/index.html">Abrir a prévia D</a>
+        <p class="comando">Para aplicar: <code>python ferramentas/escolher_direcao.py d</code></p>
+      </div>
+    </section>
+
     <section class="direcao" aria-labelledby="t-a">
       <h2 id="t-a">A · Catálogo</h2>
       <p class="ref">Referência: as páginas de ensaio da <a href="https://publicdomainreview.org/">The Public Domain Review</a> e o <i>A Chart of Biography</i>, de Joseph Priestley (1765).</p>

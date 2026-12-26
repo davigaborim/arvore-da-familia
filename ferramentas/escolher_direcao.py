@@ -20,7 +20,7 @@ Faz, nesta ordem:
      css/direcao.css no index.html e refaz o img/og.jpg se os números
      tiverem mudado desde a prévia;
   8. apaga a pasta previa/ e este comando, que só serve uma vez. Com
-     --manter-previa, os dois ficam: as três prévias continuam abrindo em
+     --manter-previa, os dois ficam: as prévias continuam abrindo em
      previa/ e dá para rodar de novo com outra letra.
 
 Tudo o que muda é calculado antes de gravar: se faltar alguma peça na prévia
@@ -71,6 +71,17 @@ DIRECOES = {
             "  Plex Sans e IBM Plex Mono; menu na lateral no computador. A linha do\n"
             "  tempo é feita de anéis, com Davi no centro, e as bolinhas podem ser\n"
             "  coloridas pela chance de ser antepassado."
+        ),
+    },
+    "d": {
+        "nome": "Álbum",
+        "decisao": (
+            "Referência: o deck de Copenhague (apresentacoes/copenhagen-26), aprovado\n"
+            "  pelo Davi em 06/12/2026, que vem da identidade da Burger King de 2021.\n"
+            "  Creme, marrom, vermelho, laranja e amarelo chapados; letras Bagel Fat One\n"
+            "  nos títulos e Rubik no resto; moldura grossa, ondas no rodapé. A cor diz a\n"
+            "  linha dos avós e a densidade da tinta diz a certeza. Na linha do tempo,\n"
+            "  os anos correm na vertical, com o mais antigo em cima."
         ),
     },
 }
@@ -213,7 +224,7 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
     """Aplica a direção `letra` ao site em `raiz`. Devolve as mensagens."""
     letra = letra.lower()
     if letra not in DIRECOES:
-        raise Falha(f"direção desconhecida: {letra!r} (use a, b ou c)")
+        raise Falha(f"direção desconhecida: {letra!r} (use a, b, c ou d)")
     hoje = hoje or date.today()
     pasta = raiz / "previa" / letra
     if not (pasta / "estilo.css").is_file() or not (pasta / "index.html").is_file():
@@ -274,10 +285,10 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("direcao", choices=["a", "b", "c", "A", "B", "C"], help="a (Catálogo), b (Atlas) ou c (Explorador)")
+    ap.add_argument("direcao", choices=["a", "b", "c", "d", "A", "B", "C", "D"], help="a (Catálogo), b (Atlas), c (Explorador) ou d (Álbum)")
     ap.add_argument("--vault", type=Path, help="pasta do cofrinho para o gerador (padrão: a do gerador)")
     ap.add_argument("--manter-previa", action="store_true",
-                    help="não apaga previa/ nem este comando (as três prévias seguem no ar)")
+                    help="não apaga previa/ nem este comando (as prévias seguem no ar)")
     a = ap.parse_args()
     letra = a.direcao.lower()
     try:
