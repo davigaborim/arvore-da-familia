@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Árvore da família · quatro visuais</title>
+<title>Árvore da família · cinco visuais</title>
 <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
 <style>
   :root {
@@ -46,7 +46,13 @@
     background: transparent; color: var(--texto); cursor: pointer; }
   .tela button[aria-pressed="true"] { background: var(--botao); color: var(--botao-texto); }
   .tela button:focus-visible, .abrir:focus-visible, figure a:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
-  .colunas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; margin-top: 32px; }
+  .colunas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 32px; margin-top: 20px; }
+  .destaque { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 32px; align-items: start; margin-top: 32px; padding-bottom: 32px; border-bottom: 1px solid var(--regua); }
+  .destaque .telas { grid-template-columns: 1fr 1fr; margin: 0; }
+  html[data-tela="celular"] .destaque .telas { grid-template-columns: 1fr 1fr; max-width: 520px; }
+  .destaque .pe { margin-top: 8px; }
+  .anteriores { margin-top: 32px; }
+  @media (max-width: 1080px) { .destaque { grid-template-columns: 1fr; } }
   .direcao { display: flex; flex-direction: column; min-width: 0; }
   /* as imagens das quatro ficam na mesma altura, mesmo com textos de tamanhos diferentes */
   @supports (grid-template-rows: subgrid) {
@@ -97,8 +103,8 @@
 <main class="miolo">
   <header>
     <div>
-      <h1>Quatro visuais para a árvore da família</h1>
-      <p>As quatro prévias têm os mesmos dados e as mesmas páginas e diferem apenas no visual. A D é a mais nova, de 26/12, feita depois que o Atlas foi para o ar.</p>
+      <h1>Cinco visuais para a árvore da família</h1>
+      <p>Todas as prévias têm os mesmos dados. A E, de 26/12, muda também o jeito do site: a capa é a própria árvore, e o resto virou a página de curiosidades. As outras quatro diferem só no visual.</p>
     </div>
     <div class="tela" role="group" aria-label="Tamanho da tela nas imagens">
       <button type="button" data-tela="computador" aria-pressed="true">Computador</button>
@@ -106,6 +112,41 @@
     </div>
   </header>
 
+  <section class="destaque" aria-labelledby="t-e">
+    <div class="destaque-txt">
+      <h2 id="t-e">E · Leque</h2>
+      <p class="ref">Referências: o aplicativo da árvore do <a href="https://www.familysearch.org/en/family-tree/">FamilySearch</a>, com o leque colorido pelas linhas dos avós, as caixas do <a href="https://www.wikitree.com/">WikiTree</a> e a primeira árvore feita no claude.ai em 24/12.</p>
+      <dl>
+        <dt>Capa</dt><dd>a árvore, aberta no leque; as abas trocam para antepassados, família e linha do tempo</dd>
+        <dt>Menu</dt><dd>Árvore, Curiosidades e Pessoas</dd>
+        <dt>Curiosidades</dt><dd>o antepassado mais antigo, quem aparece mais de uma vez, os nomes que mais se repetem, a vida mais longa, a chegada ao Brasil</dd>
+        <dt>Letras</dt><dd>Gabarito nos títulos e Instrument Sans no resto</dd>
+        <dt>Cores</dt><dd>faixa amarela, branco e preto; a cor fica no leque, uma para cada avô</dd>
+      </dl>
+      <div class="pe">
+        <a class="abrir" href="e/index.html">Abrir a prévia E</a>
+        <p class="comando">Para aplicar: <code>python ferramentas/escolher_direcao.py e</code></p>
+      </div>
+    </div>
+    <div class="telas">
+      <figure>
+        <a href="e/index.html">
+          <img class="so-computador" src="miniaturas/e-leque-computador.webp" width="960" height="600" alt="Prévia E no computador: a capa é o leque da árvore, com Davi no centro e o painel da pessoa ao lado">
+          <img class="so-celular" src="miniaturas/e-leque-celular.webp" width="520" height="1125" alt="Prévia E no celular: a capa é o leque da árvore">
+        </a>
+        <figcaption>Capa: a árvore em leque</figcaption>
+      </figure>
+      <figure>
+        <a href="e/index.html#/curiosidades">
+          <img class="so-computador" src="miniaturas/e-curiosidades-computador.webp" width="960" height="600" loading="lazy" alt="Prévia E no computador: página de curiosidades">
+          <img class="so-celular" src="miniaturas/e-curiosidades-celular.webp" width="520" height="1125" loading="lazy" alt="Prévia E no celular: página de curiosidades">
+        </a>
+        <figcaption>Curiosidades</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <h2 class="anteriores">As quatro anteriores</h2>
   <div class="colunas">
     <section class="direcao" aria-labelledby="t-d">
       <h2 id="t-d">D · Álbum</h2>

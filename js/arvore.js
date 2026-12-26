@@ -367,9 +367,12 @@
     const pc = P[centro];
     const nomeC = A.primeiroNome(pc.n);
     const centroSel = opts.sel === centro ? " sel" : "";
-    caminhos.push(`<circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="${cor("--capa")}" class="s${centroSel}" data-id="${esc(centro)}" data-k="1" tabindex="-1" role="button" aria-label="${esc(pc.n)}" style="cursor:pointer"><title>${esc(pc.n)}</title></circle>`);
-    textos.push(`<text class="centro-nome" x="${cx}" y="${cy - 6}" fill="${cor("--capa-tinta")}" font-size="${nomeC.length > 8 ? 15 : 19}">${esc(nomeC)}</text>`);
-    textos.push(`<text x="${cx}" y="${cy + 16}" fill="${cor("--capa-tinta")}" font-size="11.5" style="font-family:var(--f-dado);font-weight:400">${esc(A.anos(pc))}</text>`);
+    // a direção pode dar ao centro uma cor própria (--centro); sem ela, a cor da capa
+    const fundoC = cor("--centro") || cor("--capa"), tintaC = cor("--centro-tinta") || cor("--capa-tinta");
+    const tamNome = Math.min((nomeC.length > 8 ? 15 : 19) * AJ, (2 * r0 - 18) / (nomeC.length * 0.6)), tamAno = Math.min(11.5 * AJ, 17);
+    caminhos.push(`<circle cx="${cx}" cy="${cy}" r="${r0 - 2}" fill="${fundoC}" class="s${centroSel}" data-id="${esc(centro)}" data-k="1" tabindex="-1" role="button" aria-label="${esc(pc.n)}" style="cursor:pointer"><title>${esc(pc.n)}</title></circle>`);
+    textos.push(`<text class="centro-nome" x="${cx}" y="${cy - 6}" fill="${tintaC}" font-size="${tamNome.toFixed(1)}">${esc(nomeC)}</text>`);
+    textos.push(`<text x="${cx}" y="${(cy + 6 + tamAno).toFixed(1)}" fill="${tintaC}" font-size="${tamAno.toFixed(1)}" style="font-family:var(--f-dado);font-weight:400">${esc(A.anos(pc))}</text>`);
     const W = 2 * (R + 8);
     el.innerHTML = `<svg class="leque" viewBox="0 0 ${W} ${altura.toFixed(0)}" role="group" aria-label="Leque dos antepassados de ${esc(pc.n)}, ${G} gerações. As setas andam pelo leque: para cima vão aos pais, para baixo ao filho e para os lados pela mesma geração. Enter abre a pessoa.">${caminhos.join("")}${textos.join("")}</svg>`;
     const svg = el.querySelector("svg");
@@ -417,6 +420,7 @@
       ${A.anos(p) ? `<p class="vida">${esc(A.anos(p))}</p>` : ""}
       ${p.lugar ? `<p class="mudo" style="margin:0 0 8px">${esc(A.lugarTxt(p))}</p>` : ""}
       ${A.certChip(p.c, A.CERT[p.c]?.nome)}
+      ${A.fatosPessoa ? A.fatosPessoa(id) : ""}
       ${A.chance && A.chance(id) != null && id !== D.raiz ? `<p class="chance-curta">${esc(A.chanceTxt(id))}<b>${A.pct(A.chance(id))}</b></p>` : ""}
       <div class="acoes"><a class="btn cheio" href="#/pessoa/${encodeURIComponent(id)}">Abrir a página</a>
         ${acoes || ""}</div>

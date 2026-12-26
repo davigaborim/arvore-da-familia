@@ -145,11 +145,21 @@ class EscolherDirecao(unittest.TestCase):
     def test_arvore_abre_na_linha_do_tempo(self):
         js = self.raiz / "js" / "paginas.js"
         antigo = js.read_text(encoding="utf-8")
-        self.assertIn('? partes[0] : "tempo"', antigo)
-        js.write_text(antigo.replace('? partes[0] : "tempo"', '? partes[0] : "caixas"'), encoding="utf-8")
+        self.assertIn('? partes[0] : E ? "leque" : "tempo"', antigo)
+        js.write_text(antigo.replace('? partes[0] : E ? "leque" : "tempo"', '? partes[0] : E ? "leque" : "caixas"'), encoding="utf-8")
         msgs = self.aplicar("a")
-        self.assertIn('? partes[0] : "tempo"', js.read_text(encoding="utf-8"))
+        self.assertIn('? partes[0] : E ? "leque" : "tempo"', js.read_text(encoding="utf-8"))
         self.assertTrue(any("passou a abrir na Linha do tempo" in m for m in msgs))
+
+    def test_menu_proprio_da_direcao(self):
+        raiz = '<html lang="pt-BR">\n<meta name="theme-color" content="#000">\n<link rel="stylesheet" href="https://fonts.googleapis.com/a">\n<link rel="stylesheet" href="css/site.css?v=1">\n<script>\n  // tema antes de pintar\n</script>\n<a class="marca" href="#/"><svg>x</svg></a>'
+        pv = '<meta name="theme-color" content="#ffcf33">\n<link rel="stylesheet" href="https://fonts.googleapis.com/b">\n<script>window.BASE = "../../";\n  window.PAGINAS = [["#/", "Árvore"]];</script>\n<a class="marca" href="#/"><svg>y</svg></a>'
+        h = ed.novo_index(raiz, pv, "e")
+        self.assertIn('<script>window.PAGINAS = [["#/", "Árvore"]];</script>\n<script>\n  // tema antes de pintar', h)
+        self.assertNotIn("BASE", h)
+        sem = ed.novo_index(h, pv.replace('\n  window.PAGINAS = [["#/", "Árvore"]];', ""), "a")
+        self.assertNotIn("PAGINAS", sem)
+        self.assertEqual(ed.novo_index(h, pv, "e").count("PAGINAS"), 1)
 
     def test_sem_og_da_previa_avisa(self):
         (self.raiz / "previa" / "c" / "og.jpg").unlink()

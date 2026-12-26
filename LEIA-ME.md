@@ -58,10 +58,15 @@ se houver Edge ou Chrome, fotografa a capa de verdade (uns dez segundos).
 <!-- previa:inicio · daqui até previa:fim sai quando ferramentas/escolher_direcao.py aplica a direção -->
 ## Escolher o visual e publicar
 
-A página `previa/index.html` mostra as quatro direções lado a lado: D
-(Álbum, de 26/12, feita depois que o Davi achou o Atlas com cara de IA), A
-(Catálogo), B (Atlas) e C (Explorador), cada uma com a referência, a linha do
-tempo, o perfil de Fernão Dias Paes, o Velho, e o link para a prévia inteira.
+A página `previa/index.html` mostra a E em destaque e as outras quatro lado a
+lado. A E (Leque, de 26/12) muda o jeito do site, não só o visual: a capa é a
+árvore, aberta no leque, o menu fica com Árvore, Curiosidades e Pessoas
+(`window.PAGINAS` no `index.html` da prévia) e as outras páginas viram links
+dentro de Curiosidades (`#/curiosidades`, em `js/paginas.js`). O que muda no
+JS vale só com `data-direcao="e"`. As outras são D (Álbum, feita depois que
+o Davi achou o Atlas com cara de IA), A (Catálogo), B (Atlas) e C
+(Explorador), cada uma com a referência, a linha do tempo, o perfil de Fernão
+Dias Paes, o Velho, e o link para a prévia inteira.
 Para abrir, rode `python -m http.server 8812` na raiz e entre em
 `http://localhost:8812/previa/`, ou dê dois cliques no arquivo.
 
@@ -83,7 +88,7 @@ O comando, nesta ordem:
 
 - copia `previa/<x>/estilo.css` para `css/direcao.css`;
 - leva para o `index.html` da raiz o `data-direcao`, as fontes, a cor da
-  barra do navegador e a marca do topo da prévia, e liga o `css/direcao.css`
+  barra do navegador, a marca do topo e o menu próprio (`window.PAGINAS`, só a E tem) da prévia, e liga o `css/direcao.css`
   depois do `css/site.css`;
 - confere que a Árvore abre na Linha do tempo (`js/paginas.js`);
 - passa as cores e as letras da direção para a `404.html`;

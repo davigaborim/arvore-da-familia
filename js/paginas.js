@@ -121,15 +121,16 @@
   /* ---------- árvore ---------- */
   let arvoreViva = null;
   function arvore(partes) {
-    const modo = ["tempo", "caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : "tempo";
+    const modo = ["tempo", "caixas", "familia", "leque"].includes(partes[0]) ? partes[0] : E ? "leque" : "tempo";
     // id antigo de ficha renomeada abre a pessoa certa também na árvore, não Davi
     const pedido = partes[1] && !P[partes[1]] && D.apelidos[partes[1]] ? D.apelidos[partes[1]] : partes[1];
     const alvo = pedido && P[pedido] ? pedido : D.raiz;
     titulo("Árvore");
     main.innerHTML = `<div class="arvore-pag">
-      <div class="barra-arvore"><h1>Árvore</h1>
+      <div class="barra-arvore"><h1>${E ? "Árvore da família" : "Árvore"}</h1>
         <div class="seg" role="group" aria-label="Desenho da árvore">
-          <button data-modo="tempo">Linha do tempo</button><button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="leque">Leque</button></div>
+          ${E ? `<button data-modo="leque">Leque</button><button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="tempo">Linha do tempo</button>`
+            : `<button data-modo="tempo">Linha do tempo</button><button data-modo="caixas">Antepassados</button><button data-modo="familia">Família</button><button data-modo="leque">Leque</button>`}</div>
         <div class="direita"></div></div>
       <div class="palco-casa"><div class="palco" id="palco" tabindex="-1"></div><aside class="painel" id="painel" hidden aria-label="Pessoa escolhida"></aside></div>
       <div class="chave" id="chave"></div></div>`;
@@ -148,7 +149,7 @@
         return;
       }
       document.getElementById("chave").innerHTML = st.modo === "leque"
-        ? `<span>${A.certChip("confirmado", "Cor forte: confirmado por registro")}</span><span>${A.certChip("provavel", "Cor clara: provável")}</span><span>${A.certChip("hipotese", "Quase sem cor: hipótese")}</span><span>Ponto na borda: há gerações além das mostradas</span>`
+        ? `<span>${A.certChip("confirmado", "Cor forte: confirmado por registro")}</span><span>${A.certChip("provavel", E ? "Cor mais fraca: provável" : "Cor clara: provável")}</span><span>${A.certChip("hipotese", "Quase sem cor: hipótese")}</span><span>Ponto na borda: há gerações além das mostradas</span>`
         : st.modo === "caixas"
           ? `<span>${fio("", "")} confirmado por registro</span><span>${fio("", 'stroke-dasharray="7 5"')} provável</span><span>${fio("", 'stroke-dasharray="1.5 4.5" stroke-linecap="round"')} hipótese</span><span>c.: cerca de</span>`
           : `<span>Selecione uma pessoa para colocá-la no centro.</span><span>${A.certChip("confirmado")}</span><span>${A.certChip("provavel")}</span><span>${A.certChip("hipotese")}</span>`;
@@ -256,6 +257,138 @@
     redesenho = () => { if (st.modo === "leque") desenha(); };
     arvoreViva = st;
   }
+
+  /* ---------- curiosidades (direção E: o site é a árvore, e o resto vira curiosidade) ---------- */
+  const E = document.documentElement.dataset.direcao === "e";
+  const exato = (s) => !!s && /\d{4}/.test(s) && !/cerca|estimativa|antes|depois| ou |anos/.test(s);
+  const semAc = (s) => A.semAcento(s).toLowerCase();
+  const antepassados = () => Object.keys(P).filter((id) => P[id].a && P[id].a.length && id !== D.raiz);
+  let _cur = null;
+  const dadosCur = () => {
+    if (_cur) return _cur;
+    const ids = antepassados();
+    const nomes = {}, grafia = {};
+    ids.forEach((id) => { const f = A.primeiroNome(P[id].n), k = semAc(f); nomes[k] = (nomes[k] || 0) + 1; if (!grafia[k] || /[À-ú]/.test(f)) grafia[k] = f; });
+    const vidas = ids.filter((id) => exato(P[id].nasc) && exato(P[id].morte)).map((id) => [id, ano(P[id].morte) - ano(P[id].nasc)]).sort((a, b) => b[1] - a[1]);
+    const porGer = {};
+    ids.concat(D.raiz).forEach((id) => (P[id].a || [1]).forEach((n) => { const g = Math.floor(Math.log2(n)); (porGer[g] = porGer[g] || new Set()).add(n); }));
+    const comAno = ids.filter((id) => ano(P[id].nasc)).sort((a, b) => ano(P[a].nasc) - ano(P[b].nasc));
+    const seculos = {};
+    comAno.forEach((id) => { const s = Math.floor(ano(P[id].nasc) / 100) + 1; seculos[s] = (seculos[s] || 0) + 1; });
+    const paises = {};
+    D.lugares.forEach((l) => l.pessoas.forEach((id) => { if (P[id].a && l.pais) paises[l.pais] = (paises[l.pais] || 0) + 1; }));
+    _cur = { ids, nomes: Object.entries(nomes).sort((a, b) => b[1] - a[1]).map(([k, n]) => [grafia[k], n]), nomesMap: nomes, vidas, porGer, comAno, seculos, paises,
+      repetidos: ids.filter((id) => P[id].a.length > 1).sort((a, b) => P[a].g - P[b].g || P[b].a.length - P[a].a.length) };
+    return _cur;
+  };
+  const verArvore = (id, txt) => `<a class="btn" href="#/arvore/leque/${encodeURIComponent(id)}">${esc(txt || "Ver no leque")}</a>`;
+  const nomeLink = (id) => `<a href="#/pessoa/${encodeURIComponent(id)}">${esc(A.semAposto(P[id].n))}</a>`;
+  const listaE = (arr) => arr.length < 2 ? arr.join("") : arr.slice(0, -1).join(", ") + " e " + arr[arr.length - 1];
+  const barras = (linhas, max, rotulo) => `<ul class="barras" aria-label="${esc(rotulo)}">${linhas.map(([r, v, txt]) =>
+    `<li><span class="rot">${esc(r)}</span><span class="trilho"><span style="width:${Math.max(1.5, 100 * v / max).toFixed(1)}%"></span></span><span class="val dado">${esc(txt || String(v))}</span></li>`).join("")}</ul>`;
+  const ROM = (n) => [["X", 10], ["IX", 9], ["V", 5], ["IV", 4], ["I", 1]].reduce((s, [l, v]) => { while (n >= v) { s += l; n -= v; } return s; }, "");
+  const ORD = ["", "1.ª", "2.ª", "3.ª", "4.ª", "5.ª", "6.ª", "7.ª", "8.ª", "9.ª", "10.ª"];
+
+  function curiosidades() {
+    titulo("Curiosidades");
+    const c = dadosCur(), raizN = A.nomeCurto(D.raiz);
+    const antigo = c.comAno[0], pa = P[antigo];
+    const rep = c.repetidos, maisVezes = rep.slice().sort((a, b) => P[b].a.length - P[a].a.length)[0];
+    const [n1, n2, n3, n4, n5] = c.nomes;
+    const longa = c.vidas[0], perto = c.vidas.filter(([id, v]) => v >= 90).sort((a, b) => P[a[0]].g - P[b[0]].g)[0];
+    let completa = 0; for (let g = 1; g <= 20; g++) { if (c.porGer[g] && c.porGer[g].size === 2 ** g) completa = g; else break; }
+    const gIncompleta = completa + 1, conhecidos = c.porGer[gIncompleta] ? c.porGer[gIncompleta].size : 0;
+    const gers = []; for (let g = 1; g <= 10; g++) gers.push([`${ORD[g]} geração`, (c.porGer[g] ? c.porGer[g].size : 0) / 2 ** g, `${c.porGer[g] ? c.porGer[g].size : 0} de ${2 ** g}`]);
+    const sec = Object.entries(c.seculos).sort((a, b) => a[0] - b[0]).filter(([s]) => +s < 21);
+    const maxSec = Math.max(...sec.map((x) => x[1]));
+    const paises = Object.entries(c.paises).sort((a, b) => b[1] - a[1]);
+    const chegadas = D.chegadas.slice().sort((a, b) => (a.anos[0] || 0) - (b.anos[0] || 0));
+    const lembrados = c.ids.filter((id) => P[id].lem).sort((a, b) => P[a].g - P[b].g);
+    const anoRaiz = ano(P[D.raiz].nasc) || 2007;
+    const antigoR = (id) => /^antigos/.test(P[id].r || "");
+    const repAntigos = rep.filter(antigoR).length;
+    const secTop = sec.slice().sort((a, b) => b[1] - a[1])[0][0];
+    const secAnt = c.comAno.filter((id) => Math.floor(ano(P[id].nasc) / 100) + 1 === +secTop && antigoR(id)).length;
+    main.innerHTML = `<div class="pagina curiosidades"><div class="miolo">
+      <h1>Curiosidades</h1>
+      <p class="sub">Números e fatos tirados das fichas da árvore. Cada nome leva à página da pessoa.</p>
+      <div class="cur-grade">
+        <section class="cur cur-larga">
+          <h2>O antepassado mais antigo</h2>
+          <p class="cur-num dado">${exato(pa.nasc) ? "" : "c. "}${ano(pa.nasc)}</p>
+          <p>${nomeLink(antigo)} nasceu em ${esc(A.cidade(pa) || pa.lugar || "")}${/Flandres/.test(pa.lugar || "") ? ", na Flandres" : ""}, ${exato(pa.nasc) ? "em" : "por volta de"} ${ano(pa.nasc)}, ${anoRaiz - ano(pa.nasc)} anos antes de ${esc(raizN)}, ${pa.g} gerações acima${pa.lem ? `. ${esc(pa.lem)}` : ""}.</p>
+          ${pa.c === "hipotese" ? `<p class="mudo">A ligação com ${esc(raizN)} ainda é hipótese: passa por elos que nenhum registro confirmou.</p>` : ""}
+          ${verArvore(antigo)}
+        </section>
+        <section class="cur">
+          <h2>Quem aparece mais de uma vez</h2>
+          <p class="cur-num dado">${rep.length}</p>
+          <p>É o número de pessoas que ocupam mais de um lugar na árvore, porque dois antepassados de ${esc(raizN)} eram parentes entre si.${repAntigos * 2 > rep.length ? ` ${repAntigos} delas são das famílias antigas de São Paulo e de Minas.` : ""} ${nomeLink(maisVezes)} aparece ${P[maisVezes].a.length} vezes.</p>
+          <p class="mudo">Outros: ${listaE(rep.filter((id, i, arr) => id !== maisVezes && arr.findIndex((x) => A.semAposto(P[x].n) === A.semAposto(P[id].n)) === i).slice(0, 4).map(nomeLink))}.</p>
+        </section>
+        <section class="cur">
+          <h2>O nome que mais se repete</h2>
+          <p class="cur-num dado">${n1[1]}</p>
+          <p>É o número de ${/a$/.test(semAc(n1[0])) ? "antepassadas" : "antepassados"} chamad${/a$/.test(semAc(n1[0])) ? "as" : "os"} ${esc(n1[0])}. Depois vêm ${esc(n2[0])} (${n2[1]}), ${esc(n3[0])} (${n3[1]}), ${esc(n4[0])} (${n4[1]}) e ${esc(n5[0])} (${n5[1]}).</p>
+        </section>
+        <section class="cur">
+          <h2>A vida mais longa</h2>
+          <p class="cur-num dado">${longa[1]} anos</p>
+          <p>${nomeLink(longa[0])} viveu de ${ano(P[longa[0]].nasc)} a ${ano(P[longa[0]].morte)}.${perto && perto[0] !== longa[0] ? ` Mais perto de ${esc(raizN)}, ${nomeLink(perto[0])} viveu ${perto[1]} anos, de ${ano(P[perto[0]].nasc)} a ${ano(P[perto[0]].morte)}.` : ""}</p>
+        </section>
+        <section class="cur cur-larga">
+          <h2>Quanto da árvore já se conhece</h2>
+          <p>Cada geração para trás dobra o número de lugares. ${completa ? `As ${completa} primeiras estão completas.` : ""} Na ${ORD[gIncompleta] || gIncompleta + ".ª"}, a árvore conhece ${conhecidos} das ${2 ** gIncompleta} pessoas.</p>
+          ${barras(gers, 1, "Antepassados conhecidos em cada geração")}
+        </section>
+        <section class="cur cur-meia">
+          <h2>De onde vieram</h2>
+          <p>Onde nasceram os antepassados de quem se sabe o lugar.</p>
+          ${barras(paises.map(([p, v]) => [p, v]), paises[0][1], "Antepassados por país de nascimento")}
+        </section>
+        <section class="cur cur-meia">
+          <h2>Em que século nasceram</h2>
+          <p>O século com mais gente é o ${ROM(+secTop)}${secAnt * 2 > c.seculos[secTop] ? `: ${secAnt} dos ${c.seculos[secTop]} nascidos nele são das famílias antigas de São Paulo e de Minas` : ""}.</p>
+          ${barras(sec.map(([s, v]) => [`Século ${ROM(+s)}`, v]), maxSec, "Antepassados por século de nascimento")}
+        </section>
+        ${chegadas.length ? `<section class="cur cur-larga">
+          <h2>Chegada ao Brasil</h2>
+          <p>Imigrantes da Itália e de Portugal, do primeiro ao último. Os outros ramos já estavam no Brasil no período colonial.</p>
+          <ol class="cur-tempo">${chegadas.map((x) => `<li><span class="ano dado">${x.quando.startsWith("entre") && x.anos.length > 1 ? x.anos[0] + "–" + (String(x.anos[1]).slice(0, 2) === String(x.anos[0]).slice(0, 2) ? String(x.anos[1]).slice(2) : x.anos[1]) : x.quando.startsWith("até") ? "até " + x.anos[0] : x.anos[0] || ""}</span>
+            <a href="#/historia/chegada/${x.ancora}">${esc(x.familias)}</a></li>`).join("")}</ol>
+        </section>` : ""}
+        ${lembrados.length ? `<section class="cur cur-larga">
+          <h2>Por que são lembrados</h2>
+          <ul class="cur-lista">${lembrados.map((id) => `<li>${nomeLink(id)}<span class="mudo">${esc(P[id].lem)}</span></li>`).join("")}</ul>
+        </section>` : ""}
+        <section class="cur cur-larga">
+          <h2>O quanto cada ligação está provada</h2>
+          ${barraProva()}
+        </section>
+        ${D.resolve_html ? `<section class="cur cur-larga">
+          <h2>O que a família pode ajudar a descobrir</h2>
+          ${D.resolve_html}
+          <p><a class="btn" href="#/falta">Ver tudo o que falta</a></p>
+        </section>` : ""}
+      </div>
+      <nav class="cur-mais" aria-label="Mais páginas"><a href="#/historia">A história da família</a><a href="#/ramos">Ramos</a><a href="#/lugares">Lugares no mapa</a><a href="#/fontes">Fontes</a></nav>
+    </div></div>`;
+  }
+
+  /* fatos curtos no painel da pessoa (só na E) */
+  A.fatosPessoa = !E ? null : (id) => {
+    const p = P[id], c = dadosCur(), f = [];
+    if (!p || id === D.raiz) return "";
+    if (exato(p.nasc) && exato(p.morte)) f.push(`Viveu ${ano(p.morte) - ano(p.nasc)} anos.`);
+    if (p.a && p.a.length > 1) f.push(`Aparece ${p.a.length} vezes na árvore, por ${p.a.length} caminhos diferentes até ${esc(A.nomeCurto(D.raiz))}.`);
+    const an = ano(p.nasc), ar = ano(P[D.raiz].nasc);
+    if (an && ar && p.a) f.push(`Nasceu ${ar - an} anos antes de ${esc(A.nomeCurto(D.raiz))}.`);
+    const k = semAc(A.primeiroNome(p.n)), n = c.nomesMap[k] || 0;
+    const pn = A.primeiroNome(p.n), plural = /ão$/.test(pn) ? pn.replace(/ão$/, "ões") : /[aeiouéêô]$/i.test(pn) ? pn + "s" : "";
+    if (p.a && n >= 8 && plural) f.push(`É ${/a$/.test(k) ? "uma das" : "um dos"} ${n} ${esc(plural)} da árvore.`);
+    if (p.lem) f.push(esc(p.lem) + ".");
+    return f.length ? `<ul class="fatos">${f.slice(0, 3).map((x) => `<li>${x}</li>`).join("")}</ul>` : "";
+  };
 
   /* ---------- pessoa ---------- */
   const anosLongo = (p) => {
@@ -603,7 +736,8 @@
     redesenho = null; arvoreViva = null;
     document.body.style.overflow = "";
     A.marcaMenu(r);
-    if (r === "") inicio();
+    if (r === "") { if (E) arvore([]); else inicio(); }
+    else if (r === "curiosidades") curiosidades();
     else if (r === "arvore") arvore(partes.slice(1));
     else if (r === "pessoa") pessoa(partes[1]);
     else if (r === "pessoas") pessoas();
@@ -615,9 +749,9 @@
     else if (r === "fontes") fontes();
     else if (r === "falta") falta();
     else naoAchou();
-    document.querySelector(".rodape").hidden = r === "arvore";
+    document.querySelector(".rodape").hidden = r === "arvore" || (E && r === "");
     if (!(r === "historia" && partes[2])) window.scrollTo(0, 0);
-    if (!primeira) { const h1 = main.querySelector("h1"); if (h1 && r !== "arvore") { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } }
+    if (!primeira) { const h1 = main.querySelector("h1"); if (h1 && r !== "arvore" && !(E && r === "")) { h1.tabIndex = -1; h1.focus({ preventScroll: true }); } }
     primeira = false;
   }
   window.addEventListener("hashchange", rota);

@@ -84,6 +84,17 @@ DIRECOES = {
             "  os anos correm na vertical, com o mais antigo em cima."
         ),
     },
+    "e": {
+        "nome": "Leque",
+        "decisao": (
+            "Referência: o aplicativo da árvore do FamilySearch (leque colorido pelas\n"
+            "  linhas dos avós, caixas da esquerda para a direita), as caixas do WikiTree\n"
+            "  e a primeira árvore feita no claude.ai em 24/12/2026, que o Davi achou mais\n"
+            "  bonita. O site é a árvore: a capa abre no leque, o menu tem só Árvore,\n"
+            "  Curiosidades e Pessoas, e o resto vira curiosidade. Faixa amarela de ipê,\n"
+            "  tinta quase preta, letras Gabarito e Instrument Sans."
+        ),
+    },
 }
 
 ESTILO_404 = """<style>
@@ -136,6 +147,12 @@ def novo_index(h: str, pv: str, letra: str) -> str:
     h = trocar_um(r'<meta name="theme-color" content="[^"]*">', lambda _m: tema, h, "theme-color no index.html")
     h = trocar_um(r'(<a class="marca"[^>]*>\s*)<svg[\s\S]*?</svg>', lambda m: m.group(1) + marca, h,
                   "marca do topo no index.html")
+    # o menu próprio da direção (a E troca o menu inteiro); sem ele, o menu padrão volta
+    h = re.sub(r'<script>window\.PAGINAS = [^<]*</script>\n', "", h)
+    pag = re.search(r'window\.PAGINAS = [^<\n]*;', pv)
+    if pag:
+        h = trocar_um(r'(<script>\n  // tema antes de pintar)', lambda m: f"<script>{pag.group(0)}</script>\n" + m.group(1), h,
+                      "o script do tema no index.html")
     if 'href="css/direcao.css' not in h:
         h = trocar_um(r'(<link rel="stylesheet" href="css/site\.css[^"]*">)',
                       lambda m: m.group(1) + '\n<link rel="stylesheet" href="css/direcao.css">', h,
@@ -158,7 +175,7 @@ def novo_404(h: str, css: str) -> str:
 
 def novo_paginas(js: str) -> tuple[str, str]:
     """A Árvore sem desenho no endereço abre na Linha do tempo."""
-    m = re.search(r'(\["tempo", "caixas", "familia", "leque"\]\.includes\(partes\[0\]\) \? partes\[0\] : )"(\w+)"', js)
+    m = re.search(r'(\["tempo", "caixas", "familia", "leque"\]\.includes\(partes\[0\]\) \? partes\[0\] : (?:E \? "leque" : )?)"(\w+)"', js)
     if not m:
         return js, "AVISO: não achei em js/paginas.js a linha do desenho padrão da Árvore; confira à mão."
     if m.group(2) == "tempo":
@@ -224,7 +241,7 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
     """Aplica a direção `letra` ao site em `raiz`. Devolve as mensagens."""
     letra = letra.lower()
     if letra not in DIRECOES:
-        raise Falha(f"direção desconhecida: {letra!r} (use a, b, c ou d)")
+        raise Falha(f"direção desconhecida: {letra!r} (use a, b, c, d ou e)")
     hoje = hoje or date.today()
     pasta = raiz / "previa" / letra
     if not (pasta / "estilo.css").is_file() or not (pasta / "index.html").is_file():
@@ -285,7 +302,7 @@ def aplicar(raiz: Path, letra: str, gerar: bool = True, vault: Path | None = Non
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("direcao", choices=["a", "b", "c", "d", "A", "B", "C", "D"], help="a (Catálogo), b (Atlas), c (Explorador) ou d (Álbum)")
+    ap.add_argument("direcao", choices=["a", "b", "c", "d", "e", "A", "B", "C", "D", "E"], help="a (Catálogo), b (Atlas), c (Explorador), d (Álbum) ou e (Leque)")
     ap.add_argument("--vault", type=Path, help="pasta do cofrinho para o gerador (padrão: a do gerador)")
     ap.add_argument("--manter-previa", action="store_true",
                     help="não apaga previa/ nem este comando (as prévias seguem no ar)")

@@ -199,17 +199,18 @@
   };
 
   /* ---------- menu, tema, rodapé ---------- */
-  A.PAGINAS = [
+  // uma direção pode trocar o menu inteiro (a E deixa só Árvore, Curiosidades e Pessoas)
+  A.PAGINAS = window.PAGINAS || [
     ["#/arvore", "Árvore"], ["#/pessoas", "Pessoas"], ["#/ramos", "Ramos"], ["#/historia", "História"],
     ["#/lugares", "Lugares"], ["#/fotos", "Fotos"], ["#/fontes", "Fontes"], ["#/falta", "O que falta"],
   ];
   const menuHTML = A.PAGINAS.map(([h, t]) => `<a href="${h}">${t}</a>`).join("");
   document.getElementById("menu").innerHTML = menuHTML;
-  document.getElementById("menu-gaveta").innerHTML = `<a href="#/">Início</a>` + menuHTML;
+  document.getElementById("menu-gaveta").innerHTML = (window.PAGINAS ? "" : `<a href="#/">Início</a>`) + menuHTML;
   A.marcaMenu = (rota) => {
     document.querySelectorAll("#menu a, #menu-gaveta a").forEach((a) => {
       const h = a.getAttribute("href");
-      const atual = h === "#/" ? rota === "" : rota === h.slice(2) || (h === "#/ramos" && rota === "ramo");
+      const atual = h === "#/" ? rota === "" || (!!window.PAGINAS && rota === "arvore") : rota === h.slice(2) || (h === "#/ramos" && rota === "ramo");
       if (atual) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   };
@@ -272,7 +273,7 @@
     <div><b>Família Gaborim Fernandes Pereira</b>
       <p>${s.antepassados} antepassados e ${s.parentes} parentes de hoje. Atualizado em ${dataBR}.</p>
       <p>Este site não aparece no Google nem em outros buscadores e só pode ser aberto por quem tem o link.</p></div>
-    <nav aria-label="Páginas, no rodapé"><a href="#/">Início</a>${menuHTML}</nav></div>`;
+    <nav aria-label="Páginas, no rodapé">${window.PAGINAS ? "" : `<a href="#/">Início</a>`}${menuHTML}${window.PAGINAS ? `<a href="#/fontes">Fontes</a>` : ""}</nav></div>`;
 
   /* aviso curto no pé da tela */
   A.aviso = (txt) => {

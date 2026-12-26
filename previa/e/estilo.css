@@ -1,0 +1,302 @@
+/* Prévia E, "Leque".
+   O site é a árvore. A capa abre direto no leque, como o aplicativo da árvore
+   do FamilySearch (leque colorido pelas linhas dos avós, caixas da esquerda
+   para a direita) e as caixas do WikiTree. O resto vira "Curiosidades".
+   O visual parte da primeira árvore feita no claude.ai em 24/12/2026, que o
+   Davi achou mais bonita que as prévias A a D: faixa amarela de ipê, tinta
+   quase preta, Gabarito nos títulos e o leque como a peça de cor da tela.
+   Regra da direção: a cor fica no leque e nos retratos (azul, roxo, vinho e
+   verde, um para cada avô); o resto da tela é branco, preto e o amarelo da faixa.
+   Carrega depois de ../../css/site.css e só troca o necessário. */
+
+:root {
+  --papel: #ffffff;
+  --folha: #ffffff;
+  --folha-2: #f4f1e7;
+  --tinta: #1d1a12;
+  --tinta-2: #5c5644;
+  --linha: #1d1a1224;
+  --capa: #ffcf33;
+  --capa-tinta: #1d1a12;
+  --capa-2: #1d1a12;
+  --lacre: #1f4fb2; /* seleção e foco em azul: a tinta já é a cor do traço do leque */
+  --foco: #1f4fb2;
+  --centro: #ffcf33;
+  --centro-tinta: #1d1a12;
+  --link: #1f4fb2;
+  --confirmado: #0f6b4a;
+  --provavel: #7a5a00;
+  --hipotese: #5c5644;
+  --familia: #a33a12;
+  --l-pai-pai: #1f4fb2;
+  --l-pai-mae: #7a3fa0;
+  --l-mae-pai: #b0243f;
+  --l-mae-mae: #0f7a52;
+  --raio: 14px;
+  --raio-p: 10px;
+  --sombra: 0 0 #0000;
+  --f-titulo: "Gabarito", "Instrument Sans", system-ui, sans-serif;
+  --f-texto: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --f-dado: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --larg: 1240px;
+  --topo: 64px;
+  --borda: 2px;
+}
+:root[data-tema="escuro"] {
+  --papel: #17150f;
+  --folha: #1f1c14;
+  --folha-2: #2a2619;
+  --tinta: #f6f0df;
+  --tinta-2: #bdb49b;
+  --linha: #f6f0df2e;
+  --capa: #2a2517;
+  --capa-tinta: #f6f0df;
+  --capa-2: #ffcf33;
+  --lacre: #9dbcff;
+  --foco: #9dbcff;
+  --centro: #ffcf33;
+  --centro-tinta: #1d1a12;
+  --link: #9dbcff;
+  --confirmado: #5fd19a;
+  --provavel: #ffcf33;
+  --hipotese: #bdb49b;
+  --familia: #ffb357;
+  --l-pai-pai: #6f9bff;
+  --l-pai-mae: #b98be0;
+  --l-mae-pai: #f06a84;
+  --l-mae-mae: #3fbf88;
+  --sombra: 0 0 #0000;
+}
+
+body { font: 400 17px/1.55 var(--f-texto); background: var(--papel); }
+h1, h2, h3 { font-family: var(--f-titulo); font-weight: 700; letter-spacing: 0; line-height: 1.08; }
+h4 { font-family: var(--f-titulo); font-weight: 600; letter-spacing: 0; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+a { color: var(--link); text-underline-offset: 3px; }
+a:hover { color: var(--tinta); }
+.dado { font-family: var(--f-dado); font-weight: 600; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.mudo { color: var(--tinta-2); }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+em, i, .historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica { font-style: normal; }
+
+/* ---------- botões ---------- */
+.btn { min-height: 44px; border-radius: var(--raio-p); border: var(--borda) solid var(--tinta); background: transparent; color: var(--tinta);
+  font: 600 1rem/1.2 var(--f-titulo); padding: 8px 16px; transition: background-color .15s, color .15s; }
+.btn:hover { background: var(--folha-2); color: var(--tinta); filter: none; }
+.btn:active { transform: scale(.98); }
+.btn.cheio { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+.btn.cheio:hover { background: color-mix(in srgb, var(--tinta) 82%, var(--papel)); color: var(--papel); }
+.ico:hover { background: color-mix(in srgb, var(--tinta) 10%, transparent); }
+
+/* ---------- topo: a faixa amarela ---------- */
+.topo { background: var(--capa); color: var(--capa-tinta); border-bottom: 0; backdrop-filter: none; }
+/* topo de aplicativo: de ponta a ponta, alinhado com as abas da árvore */
+.topo .miolo { max-width: none; padding-left: clamp(12px, 2vw, 28px); padding-right: clamp(12px, 2vw, 28px); }
+.topo a, .topo .ico { color: var(--capa-tinta); }
+.marca { gap: 10px; }
+.marca svg { width: 30px; height: 30px; color: var(--capa-tinta); }
+.marca b { font: 700 1.3rem/1 var(--f-titulo); }
+.menu a { font: 600 1rem/1 var(--f-titulo); padding: 10px 14px; border-radius: var(--raio-p); color: var(--capa-tinta); }
+.menu a:hover { background: color-mix(in srgb, var(--capa-tinta) 10%, transparent); color: var(--capa-tinta); }
+.menu a[aria-current="page"] { background: var(--capa-tinta); color: var(--capa); }
+.busca input { min-height: 44px; border-radius: 8px; border: var(--borda) solid var(--tinta); background: var(--folha); color: var(--tinta); font: 400 1rem var(--f-texto); }
+.busca input::placeholder { color: var(--tinta-2); opacity: 1; }
+.busca input:focus { border-color: var(--tinta); box-shadow: none; outline: 3px solid var(--foco); outline-offset: 2px; }
+.topo .busca > svg { color: var(--tinta); }
+.resultados { border-radius: var(--raio-p); border: var(--borda) solid var(--tinta); background: var(--folha); box-shadow: none; }
+.busca-cheia .resultados { background: var(--folha); border-radius: var(--raio-p); padding: 6px; margin-top: 10px; }
+.resultados li a[aria-selected="true"], .resultados li a:hover { background: var(--folha-2); box-shadow: inset 4px 0 0 var(--tinta); }
+.gaveta { background: var(--capa); color: var(--capa-tinta); }
+.gaveta nav a { font: 700 1.8rem/1.15 var(--f-titulo); color: var(--capa-tinta); border-bottom: 1.5px solid color-mix(in srgb, var(--capa-tinta) 22%, transparent); }
+.gaveta nav a[aria-current="page"] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.gaveta .cab .marca span { font-family: var(--f-titulo) !important; font-weight: 700 !important; }
+.busca-cheia { background: var(--capa); }
+
+/* ---------- retrato: bolinha na cor da linha do avô ---------- */
+.retrato { border-radius: 50%; background: var(--folha-2); box-shadow: inset 0 0 0 1.5px var(--linha); }
+.retrato .ini { font: 700 calc(var(--t) * .38)/1 var(--f-titulo); color: var(--tinta); letter-spacing: 0; }
+.retrato[data-l="pai-pai"] { background: var(--l-pai-pai); }
+.retrato[data-l="pai-mae"] { background: var(--l-pai-mae); }
+.retrato[data-l="mae-pai"] { background: var(--l-mae-pai); }
+.retrato[data-l="mae-mae"] { background: var(--l-mae-mae); }
+.retrato[data-l] { box-shadow: none; }
+.retrato[data-l] .ini { color: #ffffff; }
+:root[data-tema="escuro"] .retrato[data-l] .ini { color: #17150f; }
+/* Davi e a família de hoje não têm linha de avô: ficam no amarelo do centro do leque */
+.retrato[data-l=""] { background: #ffcf33; }
+.retrato[data-l=""] .ini, :root[data-tema="escuro"] .retrato[data-l=""] .ini { color: #1d1a12; }
+.retrato.grande { --t: 140px; height: var(--t); border-radius: 50%; }
+.retrato.grande .ini { font-size: 3.2rem; }
+.retrato.pp .ini { font-size: .7rem; }
+
+/* ---------- certeza: selo verde, amarelo ou tracejado ---------- */
+.cert { font: 600 .88rem/1.2 var(--f-texto); color: var(--tinta); }
+.cert[data-c="confirmado"] { color: var(--confirmado); }
+.cert[data-c="provavel"] { color: var(--provavel); }
+.cert[data-c="hipotese"] { color: var(--hipotese); }
+.carimbo { font: 600 .9rem/1.2 var(--f-texto); text-transform: none; letter-spacing: 0; padding: 5px 12px; border-radius: 999px; border: var(--borda) solid var(--tinta); outline: 0; rotate: none; color: var(--tinta); background: transparent; }
+.carimbo[data-c="confirmado"] { background: var(--confirmado); border-color: var(--confirmado); color: #ffffff; }
+.carimbo[data-c="provavel"] { background: #ffcf33; border-color: #ffcf33; color: #1d1a12; }
+.carimbo[data-c="hipotese"] { border-style: dashed; color: var(--tinta); }
+.carimbo[data-c="familia"] { color: var(--familia); border-color: var(--familia); }
+:root[data-tema="escuro"] .carimbo[data-c="confirmado"] { color: #17150f; }
+.prova .barra { height: 22px; gap: 3px; border-radius: 8px; overflow: hidden; }
+.prova .legenda b { font-family: var(--f-titulo); font-weight: 700; font-variant-numeric: tabular-nums; }
+.b-confirmado { background: var(--confirmado); }
+.b-provavel { background: #ffcf33; }
+.b-hipotese { background: transparent; box-shadow: inset 0 0 0 2px var(--tinta); border-radius: 0 8px 8px 0; }
+.prova .legenda .cert[data-c="provavel"]::before { background: #ffcf33; box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.prova .legenda .cert[data-c="hipotese"]::before { border: 2px solid var(--tinta); }
+
+/* ---------- textos e listas ---------- */
+.pagina > .miolo > h1, .pagina > h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+.pagina .sub { font-size: 1.1rem; color: var(--tinta-2); max-width: 60ch; }
+.abas a { border-radius: var(--raio-p); border-width: var(--borda); font: 600 1rem/1 var(--f-titulo); }
+.abas a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.chips button { border-radius: var(--raio-p); border-width: var(--borda); border-color: var(--tinta); font: 600 .95rem/1 var(--f-titulo); }
+.chips button[aria-pressed="true"] { background: var(--tinta); color: var(--papel); }
+.filtros select { font: 400 1rem var(--f-texto); border: var(--borda) solid var(--tinta); border-radius: 8px; background: var(--folha); min-height: 44px; }
+.grupo-letra { font: 700 1.8rem/1 var(--f-titulo); color: var(--tinta); }
+.cartao { border-radius: var(--raio); border: 1.5px solid var(--linha); padding: 18px 20px 16px; background: var(--folha); }
+.cartao:hover { translate: none; border-color: var(--tinta); color: var(--tinta); }
+.cartao h4 { font: 700 1.2rem/1.2 var(--f-titulo); }
+.secao + .secao > .miolo { border-top: 1px solid var(--linha); }
+.faixa { background: var(--capa); color: var(--capa-tinta); }
+.faixa a, .faixa h2 { color: var(--capa-tinta); }
+#mapa { border-radius: var(--raio); border: 1.5px solid var(--linha); }
+#mapa .leaflet-bar { border: var(--borda) solid var(--tinta); border-radius: var(--raio-p); overflow: hidden; }
+#mapa .leaflet-bar a { background: var(--folha); color: var(--tinta); }
+
+/* ---------- página da pessoa ---------- */
+.ficha-cab h1 { font-size: clamp(2rem, 4.4vw, 3rem); line-height: 1.04; }
+.ficha-cab .par { font: 600 1.15rem/1.4 var(--f-titulo); color: var(--tinta-2); }
+.ficha-cab .vida { font: 600 1.05rem/1.4 var(--f-texto); font-variant-numeric: tabular-nums; }
+.historia-tt { font: 700 clamp(1.3rem, 2.4vw, 1.7rem)/1.2 var(--f-titulo); }
+.epoca, .familia-bloco { border-radius: var(--raio); border: 1.5px solid var(--linha); background: var(--folha); }
+.familia-bloco h3 { font: 700 1.05rem/1.2 var(--f-titulo); }
+.pessoa-linha .nm { font-weight: 600; }
+.caminho-txt { border-radius: var(--raio); border: 1.5px solid var(--linha); background: var(--folha); padding: 20px 22px 18px; }
+.caminho-txt h2 { font-size: 1.5rem; }
+.caminho-mapa { border-radius: var(--raio); border: 1.5px solid var(--linha); background: var(--folha); }
+.chance b { font: 700 2.4rem/1 var(--f-titulo); font-variant-numeric: tabular-nums; }
+.chance-linhas button { border-radius: var(--raio-p); border: 1.5px solid var(--linha); font: 500 .98rem/1.3 var(--f-texto); background: var(--papel); }
+.chance-linhas b, .num-linha { font-family: var(--f-titulo); font-weight: 700; }
+.trilha { border-radius: var(--raio-p); }
+@media (max-width: 640px) {
+  .ficha-cab { grid-template-columns: 88px minmax(0, 1fr); align-items: start; justify-items: stretch; gap: 12px 18px; }
+  .ficha-cab .retrato.grande { --t: 84px; }
+  .ficha-cab .retrato.grande .ini { font-size: 2rem; }
+  .ficha-cab > div { display: contents; }
+  .ficha-cab h1 { grid-column: 2; grid-row: 1; align-self: center; font-size: 1.9rem; margin: 0; }
+  .ficha-cab > div > :not(h1) { grid-column: 1 / -1; }
+}
+
+/* ---------- a árvore: a faixa amarela continua com as abas ---------- */
+.barra-arvore { background: var(--capa); color: var(--capa-tinta); border-bottom: 0; padding: 4px clamp(12px, 2vw, 28px) 12px; }
+.barra-arvore h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.barra-arvore .btn { border-color: var(--capa-tinta); color: var(--capa-tinta); }
+.barra-arvore .btn:hover { background: color-mix(in srgb, var(--capa-tinta) 10%, transparent); }
+.seg { border: var(--borda) solid var(--capa-tinta); border-radius: var(--raio-p); padding: 0; gap: 0; overflow: hidden; background: transparent; }
+.seg button { min-height: 44px; border-radius: 0; padding: 4px 18px; font: 700 1rem/1 var(--f-titulo); color: var(--capa-tinta); }
+.seg button + button { border-left: var(--borda) solid var(--capa-tinta); }
+.seg button[aria-pressed="true"] { background: var(--capa-tinta); color: var(--capa); }
+.seg button:focus-visible { outline: 3px solid var(--foco); outline-offset: -6px; }
+.seg button[aria-pressed="true"]:focus-visible { outline-color: var(--capa); }
+.palco { background: var(--papel); }
+.painel { background: var(--folha); border-left: 1.5px solid var(--linha); box-shadow: none; }
+.painel h2 { font-size: 1.7rem; }
+.painel .par { font: 600 1rem/1.35 var(--f-titulo); color: var(--tinta-2); }
+.painel .vida { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fatos { list-style: none; margin: 14px 0 4px; padding: 12px 14px; border-radius: var(--raio-p); background: var(--folha-2); font-size: .95rem; line-height: 1.45; }
+.fatos li + li { margin-top: 6px; }
+.chave { background: var(--papel); color: var(--tinta-2); font: 400 .92rem var(--f-texto); border-top: 1px solid var(--linha); }
+/* na legenda do leque a bolinha mostra a força da cor, não uma cor própria */
+.chave .cert { color: var(--tinta-2); }
+.chave .cert[data-c="confirmado"]::before { background: var(--tinta); }
+.chave .cert[data-c="provavel"]::before { background: color-mix(in srgb, var(--tinta) 40%, var(--papel)); }
+.chave .cert[data-c="hipotese"]::before { background: transparent; border: 2px dotted var(--tinta-2); }
+.zoom-ctl .ico, .acoes-palco .btn { background: var(--folha); border: var(--borda) solid var(--tinta); }
+.caixa { border-radius: var(--raio-p); background: var(--folha); border: 1.5px solid var(--linha); }
+.caixa:hover { border-color: var(--tinta); }
+/* Davi fica no amarelo, como no centro do leque, nos dois temas */
+.caixa.raiz { background: #ffcf33; color: #1d1a12; border-color: #ffcf33; }
+:root .caixa.raiz small { color: #4a4232 !important; }
+.leque path { stroke: var(--papel); stroke-width: 2; }
+.leque path.sel { stroke: var(--tinta); stroke-width: 5; }
+.leque path:focus-visible { stroke: var(--foco); stroke-width: 5; }
+/* no leque o toque não arrasta: dá para ampliar com dois dedos */
+.leque-palco, .leque-palco svg { touch-action: manipulation; }
+.leque text { font-family: var(--f-texto); font-weight: 600; }
+.leque .centro-nome { font-family: var(--f-titulo); font-weight: 700; }
+.leque-palco { place-items: center; padding: 12px 10px 72px; }
+
+/* ---------- linha do tempo ---------- */
+.lt .ano-linha { stroke: color-mix(in srgb, var(--tinta) 12%, transparent); stroke-width: 1; }
+.lt .ano-linha.seculo { stroke: color-mix(in srgb, var(--tinta) 36%, transparent); stroke-width: 1.5; }
+.lt .ano { font: 700 14px/1 var(--f-titulo); fill: var(--tinta); font-variant-numeric: tabular-nums; }
+.lt .fio { stroke: var(--tinta); stroke-width: 1.1; opacity: .4; }
+.lt .fio.on { stroke: var(--tinta); stroke-width: 3.5; opacity: 1; }
+.bola { fill: var(--folha); stroke: var(--cor); stroke-width: 2.2; }
+.bola.c-confirmado { fill: var(--cor); stroke: var(--cor); }
+.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 45%, var(--folha)); stroke: var(--cor); }
+.bola.c-raiz { fill: #ffcf33; stroke: var(--tinta); stroke-width: 2.5; }
+.lt .nome { font: 500 13.5px/1 var(--f-texto); stroke: var(--papel); }
+.lt .nome.on { font: 700 15px/1 var(--f-texto); }
+.lt .nome.n-raiz { font: 700 16px/1 var(--f-titulo); }
+.lt-dica { border-radius: var(--raio-p); font: 400 .96rem/1.4 var(--f-texto); border: var(--borda) solid var(--tinta); background: var(--folha); box-shadow: none; }
+
+/* ---------- curiosidades ---------- */
+.curiosidades { padding-bottom: 48px; }
+.curiosidades > .miolo > h1 { font-size: clamp(2.2rem, 5vw, 3.2rem); }
+.cur-grade { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; margin-top: 28px; }
+.cur { grid-column: span 2; }
+.cur-meia { grid-column: span 3; }
+@media (max-width: 900px) { .cur, .cur-meia { grid-column: span 3; } }
+@media (max-width: 600px) { .cur, .cur-meia { grid-column: 1 / -1; } }
+.cur { border: 1.5px solid var(--linha); border-radius: var(--raio); padding: 22px 24px 20px; background: var(--folha); display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cur > * { margin: 0; }
+.cur h2 { font-size: 1.25rem; line-height: 1.2; }
+.cur p { max-width: 62ch; }
+.cur .btn { align-self: flex-start; margin-top: auto; }
+.cur-grade > .cur-larga { grid-column: 1 / -1; }
+.cur-grade > .cur:first-child { background: var(--capa); border-color: var(--capa); color: var(--capa-tinta); }
+.cur-grade > .cur:first-child a:not(.btn) { color: var(--capa-tinta); text-decoration-thickness: 2px; }
+.cur-grade > .cur:first-child .mudo { color: color-mix(in srgb, var(--capa-tinta) 76%, var(--capa)); }
+.cur-grade > .cur:first-child .btn { border-color: var(--capa-tinta); color: var(--capa-tinta); }
+.cur-num { font: 700 clamp(2.8rem, 7vw, 4.6rem)/1 var(--f-titulo); letter-spacing: 0; }
+.barras { list-style: none; padding: 0; margin: 4px 0 0; display: grid; gap: 8px; }
+.barras li { display: grid; grid-template-columns: minmax(7.5rem, max-content) minmax(0, 1fr) 5.5rem; align-items: center; gap: 12px; font-size: .95rem; }
+.barras .trilho { height: 12px; border-radius: 6px; background: var(--folha-2); overflow: hidden; }
+.barras .trilho span { display: block; height: 100%; border-radius: 6px; background: var(--tinta); }
+.barras .val { text-align: right; color: var(--tinta-2); }
+.cur-tempo { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 0; }
+.cur-tempo li { position: relative; padding: 18px 16px 4px 0; border-top: 2px solid var(--tinta); }
+.cur-tempo li::before { content: ""; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--tinta); }
+.cur-tempo .ano { display: block; font: 700 1.5rem/1.1 var(--f-titulo); }
+.cur-tempo a { font-weight: 600; display: inline-flex; align-items: center; min-height: 44px; }
+.cur-lista { list-style: none; margin: 0; padding: 0; columns: 2 300px; column-gap: 32px; }
+.cur-lista li { break-inside: avoid; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.cur-lista li a { font-weight: 600; display: flex; align-items: center; min-height: 44px; }
+.cur-lista .mudo { font-size: .95rem; }
+.cur ol li + li { margin-top: 8px; }
+.cur-mais { display: flex; flex-wrap: wrap; gap: 8px 24px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--linha); }
+.cur-mais a { font: 600 1rem/1.4 var(--f-titulo); display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- rodapé ---------- */
+.rodape { background: var(--folha-2); color: var(--tinta); border-top: 0; }
+.rodape b { font: 700 1.3rem/1.1 var(--f-titulo); }
+.rodape a { color: var(--tinta); }
+.rodape nav a { font: 600 1rem var(--f-titulo); }
+
+/* ---------- celular ---------- */
+@media (max-width: 560px) {
+  .barra-arvore { padding-left: 12px; padding-right: 12px; }
+  .seg { width: 100%; }
+  .seg button { flex: 1 1 auto; padding: 4px 6px; font-size: .9rem; }
+  .barras li { grid-template-columns: 6.2rem minmax(0, 1fr) 4.6rem; gap: 8px; font-size: .88rem; }
+  .cur { padding: 18px 18px 16px; }
+}
+@media (max-width: 400px) {
+  .seg button { font-size: .82rem; padding: 4px 4px; }
+}
