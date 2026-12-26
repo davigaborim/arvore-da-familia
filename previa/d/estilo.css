@@ -4,8 +4,8 @@
    2021 (Jones Knowles Ritchie): creme, marrom, vermelho, laranja e amarelo
    chapados, letra gorda arredondada nos títulos, moldura grossa e um pouco
    torta nas fotos, ondas no rodapé.
-   Regra da direção: a cor diz a linha dos avós (vermelho, laranja, amarelo,
-   azul) e a densidade da tinta diz a certeza (cheia, meia, pontilhada).
+   Regra da direção: a cor diz a linha dos avós (verde, laranja, amarelo,
+   azul; o vermelho fica para o destaque) e a densidade da tinta diz a certeza (cheia, meia, pontilhada).
    Nada de pergaminho, versalete, itálico nem enfeite de mapa antigo.
    Carrega depois de ../../css/site.css e só troca o necessário. */
 
@@ -19,14 +19,14 @@
   --capa: #502314;
   --capa-tinta: #f5ebdc;
   --capa-2: #ffaa00;
-  --lacre: #d62300;
+  --lacre: #c41f00;
   /* certeza: a mesma tinta, mais ou menos cheia */
   --confirmado: #502314;
   --provavel: #7a4632;
   --hipotese: #80584a;
   --familia: #8a4b00;
-  /* quatro linhas dos avós */
-  --l-pai-pai: #d62300;
+  /* quatro linhas dos avós; o vermelho fica só para o destaque e o foco */
+  --l-pai-pai: #1f7a3a;
   --l-pai-mae: #ff8732;
   --l-mae-pai: #ffaa00;
   --l-mae-mae: #2f6fa3;
@@ -34,7 +34,7 @@
   --sobre-escuro: #fff8ee;
   --raio: 20px;
   --raio-p: 12px;
-  --sombra: none;
+  --sombra: 0 0 #0000; /* sem sombra, mas válida dentro das listas de box-shadow do site.css */
   --f-titulo: "Bagel Fat One", "Rubik", system-ui, sans-serif;
   --f-texto: "Rubik", "Segoe UI", system-ui, sans-serif;
   --f-dado: "Rubik", "Segoe UI", system-ui, sans-serif;
@@ -50,19 +50,20 @@
   --tinta: #f5ebdc;
   --tinta-2: #d2bfa8;
   --linha: #f5ebdc2e;
-  --capa: #120703;
+  --capa: #402312;
   --capa-tinta: #f5ebdc;
   --capa-2: #ffaa00;
-  --lacre: #ff8732;
+  --lacre: #ff4f42;
   --confirmado: #f5ebdc;
   --provavel: #d2bfa8;
   --hipotese: #b99f8a;
   --familia: #ffc24d;
-  --l-pai-pai: #f0502e;
+  --l-pai-pai: #3fae5c;
   --l-pai-mae: #ff8732;
   --l-mae-pai: #ffaa00;
   --l-mae-mae: #5b9bd5;
-  --ondas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 2 120 22T240 22V64H0Z' fill='%23ff8732'/%3E%3Cpath d='M-60 38Q0 18 60 38T180 38T300 38V64H-60Z' fill='%23d62300'/%3E%3Cpath d='M0 54Q60 36 120 54T240 54V64H0Z' fill='%23120703'/%3E%3C/svg%3E");
+  --sombra: 0 0 #0000;
+  --ondas: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 64' preserveAspectRatio='none'%3E%3Cpath d='M0 22Q60 2 120 22T240 22V64H0Z' fill='%23ff8732'/%3E%3Cpath d='M-60 38Q0 18 60 38T180 38T300 38V64H-60Z' fill='%23d62300'/%3E%3Cpath d='M0 54Q60 36 120 54T240 54V64H0Z' fill='%23402312'/%3E%3C/svg%3E");
 }
 
 body { font: 400 18px/1.6 var(--f-texto); background: var(--papel); }
@@ -111,6 +112,7 @@ a:hover { color: var(--lacre); }
 .retrato[data-l="mae-mae"] { background: var(--l-mae-mae); }
 .retrato[data-l="pai-pai"] .ini, .retrato[data-l="mae-mae"] .ini { color: var(--sobre-escuro); }
 .retrato[data-l="pai-mae"] .ini, .retrato[data-l="mae-pai"] .ini { color: var(--sobre-claro); }
+:root[data-tema="escuro"] .retrato[data-l] .ini { color: #2a1206; }
 .retrato.grande { --t: 150px; height: calc(var(--t) * 1.18); border-radius: 26px; box-shadow: inset 0 0 0 5px var(--tinta); rotate: -2.5deg; }
 .retrato.grande .ini { font-size: 3.6rem; }
 .retrato.p, .retrato.pp { box-shadow: inset 0 0 0 1.5px var(--tinta); }
@@ -158,7 +160,7 @@ a:hover { color: var(--lacre); }
 .lado-marca { box-shadow: inset 0 0 0 2px var(--tinta); }
 
 /* sem itálico em lugar nenhum: a ênfase é peso e cor */
-.historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica, .chave em, .chave i { font-style: normal; }
+.historia-tt, .em-volta .rot-fila, .em-volta .vazio, .chave-dica, em, i { font-style: normal; }
 .em-volta .rot-fila { font: 600 1.05rem/1 var(--f-texto); }
 
 /* ---------- textos ---------- */
@@ -167,7 +169,7 @@ a:hover { color: var(--lacre); }
 .texto a[href^="#/pessoa/"] { text-decoration-thickness: 2px; text-decoration-color: color-mix(in srgb, var(--lacre) 55%, transparent); }
 .abas a { border-radius: 999px; border-width: var(--borda); font: 500 1rem/1 var(--f-texto); }
 .abas a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
-.chips button { border-radius: 999px; border-width: var(--borda); font: 500 .98rem/1 var(--f-texto); }
+.chips button { border-radius: 999px; border-width: var(--borda); border-color: var(--tinta); font: 500 .98rem/1 var(--f-texto); }
 .filtros select { font: 400 1rem var(--f-texto); border: var(--borda) solid var(--tinta); border-radius: 12px; background: var(--folha); }
 .grupo-letra { font: 400 2rem/1 var(--f-titulo); color: var(--lacre); }
 .paises h2 { border-bottom: var(--borda) solid var(--tinta); }
@@ -208,7 +210,7 @@ a:hover { color: var(--lacre); }
 .chance-linhas b { font-family: var(--f-texto); font-weight: 600; font-variant-numeric: tabular-nums; }
 .num-linha { font: 400 1rem/1 var(--f-titulo); }
 .caminho-mapa { border-radius: 24px; border: 4px solid var(--tinta); background: var(--folha); height: 600px; }
-.acoes-palco .btn { background: var(--folha); }
+.acoes-palco .btn { background: var(--folha); border-color: var(--tinta); }
 .zoom-ctl .ico { background: var(--folha); border: var(--borda) solid var(--tinta); }
 .trilha { border-radius: 18px; font: 500 .96rem/1.3 var(--f-texto); }
 .trilha .rot { font: 600 .95rem var(--f-texto); }
@@ -238,9 +240,10 @@ a:hover { color: var(--lacre); }
 .lt .ano { font: 600 14px/1 var(--f-texto); fill: var(--tinta); font-variant-numeric: tabular-nums; }
 .lt .fio { stroke: var(--tinta); stroke-width: 1.2; opacity: .45; }
 .lt .fio.on { stroke: var(--lacre); stroke-width: 3.5; opacity: 1; }
-.bola { fill: var(--folha); stroke: var(--cor); stroke-width: 2.2; }
+/* contorno puxado para a tinta: o amarelo e o laranja puros sumiam no creme */
+.bola { fill: var(--folha); stroke: color-mix(in srgb, var(--cor) 62%, var(--tinta)); stroke-width: 2.2; }
 .bola.c-confirmado { fill: var(--cor); stroke: var(--tinta); stroke-width: 1.4; }
-.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 50%, var(--folha)); stroke: var(--cor); }
+.bola.c-provavel { fill: color-mix(in srgb, var(--cor) 50%, var(--folha)); stroke: color-mix(in srgb, var(--cor) 62%, var(--tinta)); }
 .bola.c-raiz { fill: var(--lacre); stroke: var(--tinta); stroke-width: 2.5; }
 .lt .nome { font: 500 13.5px/1 var(--f-texto); stroke: var(--papel); }
 .lt .nome.on { font: 600 15px/1 var(--f-texto); }
